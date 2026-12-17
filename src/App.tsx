@@ -1,0 +1,538 @@
+import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
+import { AlertCircle, Link2, RefreshCw } from 'lucide-react';
+import { AdminModal } from './components/AdminModal';
+import { AgentCard } from './components/AgentCard';
+import { BigScreenView } from './components/BigScreenView';
+import { MonthlyView } from './components/MonthlyView';
+import { SalesView } from './components/SalesView';
+import { TopNav } from './components/TopNav';
+import {
+  AgentDisplayData,
+  AgentProfileStore,
+  DateAdjustmentsMap,
+  PersistedLiveState,
+  SheetRow,
+  TabId,
+} from './types/dashboard';
+import {
+  normalizeAgentName,
+  normalizeGoogleSheetCsvUrl,
+  parseSheetRows,
+} from './utils/csvParser';
+import {
+  buildDailyAgentSummaries,
+  buildMonthlyAgentSummaries,
+} from './utils/sheetAggregation';
+
+const STORAGE_KEY = 'whales313_live_sheet_v1';
+const AUTO_REFRESH_MS = 60_000;
+const DEFAULT_SHEET_CSV_URL =
+  'https://docs.google.com/spreadsheets/d/e/2PACX-1vSy5eR9uwvPuf4Ufg5cg1ayUrzVm4JDyqPssc92yd5V_ywe1NNwlLzNNFjc3Layyuv4fLuViJ2aO8lp/pub?gid=189903391&single=true&output=csv';
+
+function getTodayIso(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function loadInitialPersistedState(): PersistedLiveState {
+  const urlFromQuery =
+    typeof window !== 'undefined'
+      ? new URLSearchParams(window.location.search).get('sheetUrl') ?? ''
+      : '';
+  const envUrl = import.meta.env.VITE_SHEET_CSV_URL ?? '';
+
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<PersistedLiveState>;
+      return {
+        sheetUrl:
+          urlFromQuery || parsed.sheetUrl || envUrl || DEFAULT_SHEET_CSV_URL,
+        profiles: parsed.profiles ?? {},
+        adjustments: parsed.adjustments ?? {},
+      };
+    }
+  } catch {
+    // Ignore storage read errors
+  }
+
+  return {
+    sheetUrl: urlFromQuery || envUrl || DEFAULT_SHEET_CSV_URL,
+    profiles: {},
+    adjustments: {},
+  };
+}
+
+export default function App() {
+  const initialState = useMemo(() => loadInitialPersistedState(), []);
+
+  const [sheetUrl, setSheetUrl] = useState<string>(initialState.sheetUrl);
+  const [urlInputDraft, setUrlInputDraft] = useState<string>(initialState.sheetUrl);
+  const [profiles, setProfiles] = useState<Record<string, AgentProfileStore>>(
+    initialState.profiles
+  );
+  const [adjustments, setAdjustments] = useState<DateAdjustmentsMap>(
+    initialState.adjustments
+  );
+
+  const [sheetRows, setSheetRows] = useState<SheetRow[]>([]);
+  const [isLoading, setIsLoading] = useState<boolean>(Boolean(initialState.sheetUrl));
+  const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
+  const [fetchError, setFetchError] = useState<string | null>(null);
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
+
+  const [activeTab, setActiveTab] = useState<TabId>('DASHBOARD');
+  const [selectedDate, setSelectedDate] = useState<string>(() => getTodayIso());
+
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [isAdminModalOpen, setIsAdminModalOpen] = useState(false);
+  const [editingAgent, setEditingAgent] = useState<AgentDisplayData | null>(null);
+
+  // Persist Sheet URL, uploaded agent photos, and manual count adjustments
+  useEffect(() => {
+    try {
+      const payload: PersistedLiveState = { sheetUrl, profiles, adjustments };
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    } catch {
+      // Safeguard against storage quota exceeded
+    }
+  }, [sheetUrl, profiles, adjustments]);
+
+  const fetchLiveSheet = useCallback(
+    async (targetUrl: string, options?: { silent?: boolean }) => {
+      const normalized = normalizeGoogleSheetCsvUrl(targetUrl);
+      if (!normalized) {
+        setSheetRows([]);
+        setFetchError(null);
+        setIsLoading(false);
+        setIsRefreshing(false);
+        return;
+      }
+
+      if (options?.silent) {
+        setIsRefreshing(true);
+      } else {
+        setIsLoading(true);
+        setIsRefreshing(true);
+      }
+
+      try {
+        const separator = normalized.includes('?') ? '&' : '?';
+        const cacheBustedUrl = `${normalized}${separator}_cb=${Date.now()}`;
+        const response = await fetch(cacheBustedUrl, {
+          cache: 'no-store',
+        });
+
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status} while fetching CSV`);
+        }
+
+        const csvText = await response.text();
+        if (csvText.trim().startsWith('<!doctype') || csvText.trim().startsWith('<html')) {
+          throw new Error(
+            'Received HTML instead of CSV. Make sure the Google Sheet is published to web as CSV or shared publicly.'
+          );
+        }
+
+        const parsedRows = parseSheetRows(csvText);
+        setSheetRows(parsedRows);
+        setFetchError(null);
+        setLastSyncedAt(
+          new Date().toLocaleTimeString('en-US', {
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+          })
+        );
+      } catch (err) {
+        const message =
+          err instanceof Error ? err.message : 'Unable to fetch Google Sheet CSV';
+        setFetchError(message);
+      } finally {
+        setIsLoading(false);
+        setIsRefreshing(false);
+      }
+    },
+    []
+  );
+
+  // Initial fetch & 60-second auto-refresh
+  useEffect(() => {
+    if (!sheetUrl) return;
+    fetchLiveSheet(sheetUrl);
+
+    const intervalId = window.setInterval(() => {
+      fetchLiveSheet(sheetUrl, { silent: true });
+    }, AUTO_REFRESH_MS);
+
+    return () => window.clearInterval(intervalId);
+  }, [sheetUrl, fetchLiveSheet]);
+
+  const handleManualRefresh = useCallback(() => {
+    if (!sheetUrl) return;
+    fetchLiveSheet(sheetUrl, { silent: true });
+  }, [sheetUrl, fetchLiveSheet]);
+
+  const handleConnectSheetUrl = (newUrl: string) => {
+    const normalized = normalizeGoogleSheetCsvUrl(newUrl);
+    setSheetUrl(normalized);
+    setUrlInputDraft(normalized);
+    if (normalized) {
+      fetchLiveSheet(normalized);
+    } else {
+      setSheetRows([]);
+      setFetchError(null);
+      setLastSyncedAt(null);
+    }
+  };
+
+  const handleInlineConnectSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!urlInputDraft.trim()) return;
+    handleConnectSheetUrl(urlInputDraft);
+  };
+
+  // Daily rows & summaries
+  const dayRows = useMemo(
+    () => sheetRows.filter((r) => r.dateKey === selectedDate),
+    [sheetRows, selectedDate]
+  );
+
+  const dailyAgents = useMemo(
+    () => buildDailyAgentSummaries(sheetRows, selectedDate, profiles, adjustments),
+    [sheetRows, selectedDate, profiles, adjustments]
+  );
+
+  const monthKey = selectedDate.slice(0, 7);
+  const monthlyAgents = useMemo(
+    () => buildMonthlyAgentSummaries(sheetRows, monthKey, profiles, adjustments),
+    [sheetRows, monthKey, profiles, adjustments]
+  );
+
+  const latestDateInSheet = useMemo(() => {
+    if (sheetRows.length === 0) return null;
+    let latest = sheetRows[0].dateKey;
+    for (const r of sheetRows) {
+      if (r.dateKey > latest) latest = r.dateKey;
+    }
+    return latest;
+  }, [sheetRows]);
+
+  // Admin: set exact target Leads & Sales for selectedDate (stored as delta over CSV)
+  const handleSetAgentDailyCounts = useCallback(
+    (agentKey: string, targetLeads: number, targetSales: number) => {
+      const current = dailyAgents.find((a) => a.agentKey === agentKey);
+      const csvLeads = current?.csvLeads ?? 0;
+      const csvSales = current?.csvSales ?? 0;
+
+      setAdjustments((prev) => ({
+        ...prev,
+        [selectedDate]: {
+          ...(prev[selectedDate] ?? {}),
+          [agentKey]: {
+            leadsDelta: Math.max(0, targetLeads) - csvLeads,
+            salesDelta: Math.max(0, targetSales) - csvSales,
+          },
+        },
+      }));
+    },
+    [dailyAgents, selectedDate]
+  );
+
+  const handleQuickIncrement = useCallback(
+    (agentKey: string, field: 'leads' | 'sales', delta: number) => {
+      const current = dailyAgents.find((a) => a.agentKey === agentKey);
+      if (!current) return;
+      const nextLeads =
+        field === 'leads' ? Math.max(0, current.leads + delta) : current.leads;
+      const nextSales =
+        field === 'sales' ? Math.max(0, current.sales + delta) : current.sales;
+      handleSetAgentDailyCounts(agentKey, nextLeads, nextSales);
+    },
+    [dailyAgents, handleSetAgentDailyCounts]
+  );
+
+  const handleSaveAgent = useCallback(
+    (payload: {
+      agentKey?: string;
+      name: string;
+      photo: string | null;
+      leads: number;
+      sales: number;
+    }) => {
+      const normalized = normalizeAgentName(payload.name);
+      const targetKey = payload.agentKey ?? normalized.agentKey;
+
+      setProfiles((prev) => {
+        const existing = prev[targetKey];
+        const existsInSheet = sheetRows.some((r) => r.agentKey === targetKey);
+        return {
+          ...prev,
+          [targetKey]: {
+            displayName: normalized.agentName,
+            photo: payload.photo,
+            isManualOnly: existing?.isManualOnly ?? !existsInSheet,
+          },
+        };
+      });
+
+      const csvEntry = dailyAgents.find((a) => a.agentKey === targetKey);
+      const csvLeads = csvEntry?.csvLeads ?? 0;
+      const csvSales = csvEntry?.csvSales ?? 0;
+
+      setAdjustments((prev) => ({
+        ...prev,
+        [selectedDate]: {
+          ...(prev[selectedDate] ?? {}),
+          [targetKey]: {
+            leadsDelta: payload.leads - csvLeads,
+            salesDelta: payload.sales - csvSales,
+          },
+        },
+      }));
+    },
+    [sheetRows, dailyAgents, selectedDate]
+  );
+
+  const handleDeleteManualAgent = useCallback((agentKey: string) => {
+    setProfiles((prev) => {
+      const next = { ...prev };
+      delete next[agentKey];
+      return next;
+    });
+  }, []);
+
+  const handleClearAllAdjustments = useCallback(() => {
+    setAdjustments({});
+  }, []);
+
+  const handleOpenAdminForAgent = useCallback((agent: AgentDisplayData) => {
+    setEditingAgent(agent);
+    setIsAdminModalOpen(true);
+  }, []);
+
+  const dashboardTotals = useMemo(() => {
+    return dailyAgents.reduce(
+      (acc, agent) => {
+        acc.leads += agent.leads;
+        acc.sales += agent.sales;
+        return acc;
+      },
+      { leads: 0, sales: 0 }
+    );
+  }, [dailyAgents]);
+
+  const closeRate =
+    dashboardTotals.leads > 0
+      ? ((dashboardTotals.sales / dashboardTotals.leads) * 100).toFixed(1)
+      : '0.0';
+
+  if (activeTab === 'BIG SCREEN') {
+    return (
+      <BigScreenView
+        agents={dailyAgents}
+        selectedDate={selectedDate}
+        onExit={() => setActiveTab('DASHBOARD')}
+      />
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-[#0b0f19] text-slate-100 flex flex-col">
+      <TopNav
+        activeTab={activeTab}
+        onSelectTab={setActiveTab}
+        selectedDate={selectedDate}
+        onChangeDate={setSelectedDate}
+        onRefresh={handleManualRefresh}
+        isRefreshing={isRefreshing}
+        isAdmin={isAdmin}
+        onOpenAdmin={() => {
+          setEditingAgent(null);
+          setIsAdminModalOpen(true);
+        }}
+      />
+
+      <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-8 sm:px-6 lg:px-8">
+        {fetchError && (
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
+            <div className="flex items-center gap-2.5">
+              <AlertCircle className="h-4 w-4 shrink-0 text-rose-400" />
+              <span>{fetchError}</span>
+            </div>
+            <button
+              type="button"
+              onClick={handleManualRefresh}
+              className="rounded-lg border border-rose-400/40 px-3 py-1 text-xs font-semibold text-rose-100 hover:bg-rose-500/20 transition-colors"
+            >
+              Retry
+            </button>
+          </div>
+        )}
+
+        {activeTab === 'DASHBOARD' && (
+          <section className="space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex flex-wrap items-center gap-2.5 text-sm text-slate-400">
+                <h1 className="font-display text-2xl font-bold tracking-tight text-white mr-2">
+                  Agent Overview
+                </h1>
+                <span className="font-mono tabular-nums">{selectedDate}</span>
+                <span aria-hidden="true">·</span>
+                <span>
+                  Leads{' '}
+                  <strong className="font-mono tabular-nums text-white">
+                    {dashboardTotals.leads}
+                  </strong>
+                </span>
+                <span aria-hidden="true">·</span>
+                <span>
+                  Sales{' '}
+                  <strong className="font-mono tabular-nums text-emerald-400">
+                    {dashboardTotals.sales}
+                  </strong>
+                </span>
+                <span aria-hidden="true">·</span>
+                <span>
+                  Close Rate{' '}
+                  <strong className="font-mono tabular-nums text-cyan-300">
+                    {closeRate}%
+                  </strong>
+                </span>
+                {lastSyncedAt && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span className="font-mono text-xs text-slate-500 tabular-nums">
+                      Synced {lastSyncedAt}
+                    </span>
+                  </>
+                )}
+              </div>
+
+              {latestDateInSheet &&
+                dayRows.length === 0 &&
+                latestDateInSheet !== selectedDate && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedDate(latestDateInSheet)}
+                    className="rounded-lg border border-cyan-500/35 bg-[#131b2e] px-3.5 py-1.5 text-xs font-semibold text-cyan-300 hover:border-cyan-400 hover:bg-cyan-500/10 transition-colors"
+                  >
+                    Jump to Latest Sheet Date ({latestDateInSheet})
+                  </button>
+                )}
+            </div>
+
+            {!sheetUrl && dailyAgents.length === 0 ? (
+              <div className="mx-auto max-w-2xl rounded-2xl border border-cyan-500/25 bg-[#131b2e] p-8 text-center">
+                <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-cyan-500/15 text-cyan-300">
+                  <Link2 className="h-6 w-6" />
+                </div>
+                <h2 className="font-display text-xl font-bold text-white">
+                  Connect Your Google Sheet CSV
+                </h2>
+                <p className="mt-2 text-sm text-slate-400">
+                  Paste your published Google Sheet CSV URL below to load live agents, leads, and sales (auto-refreshes every 60 seconds).
+                </p>
+
+                <form
+                  onSubmit={handleInlineConnectSubmit}
+                  className="mt-6 flex flex-col gap-3 sm:flex-row"
+                >
+                  <input
+                    type="url"
+                    required
+                    value={urlInputDraft}
+                    onChange={(e) => setUrlInputDraft(e.target.value)}
+                    placeholder="https://docs.google.com/spreadsheets/d/.../pub?output=csv"
+                    className="flex-1 rounded-lg border border-slate-700 bg-[#0b0f19] px-4 py-2.5 font-mono text-xs text-white placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none focus:ring-2 focus:ring-cyan-400/30"
+                  />
+                  <button
+                    type="submit"
+                    className="min-h-[42px] rounded-lg bg-gradient-to-r from-blue-600 to-sky-500 px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-white shadow-[0_0_20px_rgba(14,165,233,0.4)] hover:brightness-110 transition-all whitespace-nowrap shrink-0"
+                  >
+                    Connect Live Sheet
+                  </button>
+                </form>
+              </div>
+            ) : isLoading && dailyAgents.length === 0 ? (
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                {Array.from({ length: 4 }).map((_, idx) => (
+                  <div
+                    key={idx}
+                    className="h-60 animate-pulse rounded-2xl border border-slate-800 bg-[#131b2e]"
+                  />
+                ))}
+              </div>
+            ) : dailyAgents.length === 0 ? (
+              <div className="rounded-2xl border border-cyan-500/20 bg-[#131b2e] px-6 py-14 text-center">
+                <p className="text-base font-medium text-slate-300">
+                  No valid rows with an Agent Name found in the connected CSV.
+                </p>
+                <button
+                  type="button"
+                  onClick={handleManualRefresh}
+                  className="mt-4 inline-flex min-h-[40px] items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-xs font-bold uppercase tracking-wider text-white hover:bg-blue-500 transition-colors"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  Refresh CSV
+                </button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                {dailyAgents.map((agent) => (
+                  <AgentCard
+                    key={agent.agentKey}
+                    agent={agent}
+                    isAdmin={isAdmin}
+                    onEdit={handleOpenAdminForAgent}
+                  />
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+
+        {activeTab === 'SALES' && (
+          <SalesView
+            agents={dailyAgents}
+            dayRows={dayRows}
+            selectedDate={selectedDate}
+            isAdmin={isAdmin}
+            onQuickIncrement={handleQuickIncrement}
+            onOpenAdminForAgent={handleOpenAdminForAgent}
+          />
+        )}
+
+        {activeTab === 'MONTHLY' && (
+          <MonthlyView monthlyAgents={monthlyAgents} selectedDate={selectedDate} />
+        )}
+      </main>
+
+      <AdminModal
+        isOpen={isAdminModalOpen}
+        onClose={() => {
+          setIsAdminModalOpen(false);
+          setEditingAgent(null);
+        }}
+        isAdmin={isAdmin}
+        onLoginSuccess={() => setIsAdmin(true)}
+        onLogout={() => {
+          setIsAdmin(false);
+          setEditingAgent(null);
+        }}
+        sheetUrl={sheetUrl}
+        onSaveSheetUrl={handleConnectSheetUrl}
+        agents={dailyAgents}
+        selectedDate={selectedDate}
+        initialEditingAgent={editingAgent}
+        onSaveAgent={handleSaveAgent}
+        onSetAgentDailyCounts={handleSetAgentDailyCounts}
+        onDeleteManualAgent={handleDeleteManualAgent}
+        onClearAllAdjustments={handleClearAllAdjustments}
+      />
+    </div>
+  );
+}

@@ -1,0 +1,6 @@
+{
+  "name": "WHALES 313 — Sales & Leads Tracker",
+  "description": "Dark-themed sales and leads tracking dashboard for WHALES 313 with live agent cards, monthly analytics, big screen TV mode, and admin management.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,6 +1,7 @@
 import { ChangeEvent, FormEvent, useEffect, useState } from 'react';
 import {
   Link2,
+  Lock,
   LogOut,
   Minus,
   Pencil,
@@ -86,7 +87,7 @@ export function AdminModal({
   onDeleteManualAgent,
   onClearAllAdjustments,
 }: AdminModalProps) {
-  const [username, setUsername] = useState('admin');
+  const [username, setUsername] = useState('');
   const [passcode, setPasscode] = useState('');
   const [loginError, setLoginError] = useState('');
 
@@ -102,6 +103,10 @@ export function AdminModal({
   useEffect(() => {
     if (!isOpen) return;
     setUrlDraft(sheetUrl);
+    setLoginError('');
+    if (!isAdmin) {
+      setPasscode('');
+    }
 
     if (initialEditingAgent) {
       setEditingKey(initialEditingAgent.agentKey);
@@ -118,7 +123,7 @@ export function AdminModal({
       setSalesInput('0');
       setFormError('');
     }
-  }, [isOpen, initialEditingAgent, sheetUrl]);
+  }, [isOpen, isAdmin, initialEditingAgent, sheetUrl]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -133,14 +138,13 @@ export function AdminModal({
 
   const handleLoginSubmit = (e: FormEvent) => {
     e.preventDefault();
-    const u = username.trim().toLowerCase();
-    const p = passcode.trim().toLowerCase();
-    if (u === 'admin' && (p === 'whales313' || p === '313' || p === 'admin')) {
+    if (username.trim() === 'admin313' && passcode === '786313') {
       setLoginError('');
+      setUsername('');
       setPasscode('');
       onLoginSuccess();
     } else {
-      setLoginError('Invalid credentials. Use admin / whales313.');
+      setLoginError('Access Denied: Invalid Username or Passcode');
     }
   };
 
@@ -205,15 +209,22 @@ export function AdminModal({
       <div className="relative w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-2xl border border-cyan-500/30 bg-[#131b2e] shadow-[0_0_50px_rgba(14,165,233,0.2)]">
         {/* Modal Header */}
         <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-800 bg-[#131b2e]/95 px-6 py-4 backdrop-blur-md">
-          <div>
-            <h2 className="font-display text-lg font-bold tracking-wide text-white">
-              {isAdmin ? 'WHALES 313 — Admin Panel' : 'Admin Login'}
-            </h2>
-            <p className="text-xs text-slate-400">
-              {isAdmin
-                ? `Connected CSV settings, photo uploads & count adjustments for ${selectedDate}`
-                : 'Sign in to manage Google Sheet CSV connection, agent photos, and count overrides.'}
-            </p>
+          <div className="flex items-center gap-3">
+            {!isAdmin && (
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-cyan-500/30 bg-cyan-500/10 text-cyan-400 shadow-[0_0_18px_rgba(34,211,238,0.18)]">
+                <Lock className="h-5 w-5" />
+              </span>
+            )}
+            <div>
+              <h2 className="font-display text-lg font-bold tracking-wide text-white">
+                {isAdmin ? 'WHALES 313 — Admin Panel' : 'Admin Login'}
+              </h2>
+              <p className="text-xs text-slate-400">
+                {isAdmin
+                  ? `Connected CSV settings, photo uploads & count adjustments for ${selectedDate}`
+                  : 'Enter your admin username and passcode to unlock controls.'}
+              </p>
+            </div>
           </div>
           <button
             type="button"
@@ -237,10 +248,15 @@ export function AdminModal({
               <input
                 id="admin-username"
                 type="text"
+                required
                 value={username}
-                onChange={(e) => setUsername(e.target.value)}
+                onChange={(e) => {
+                  setUsername(e.target.value);
+                  if (loginError) setLoginError('');
+                }}
+                placeholder="Enter admin username"
                 autoComplete="username"
-                className="mt-1.5 w-full rounded-lg border border-slate-700 bg-[#0b0f19] px-3.5 py-2.5 text-sm text-white focus:border-cyan-400 focus:outline-none focus:ring-2 focus:ring-cyan-400/30"
+                className="mt-1.5 w-full rounded-lg border border-slate-700 bg-[#0b0f19] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none focus:ring-2 focus:ring-cyan-400/30"
               />
             </div>
 
@@ -254,41 +270,42 @@ export function AdminModal({
               <input
                 id="admin-passcode"
                 type="password"
+                required
                 value={passcode}
-                onChange={(e) => setPasscode(e.target.value)}
-                placeholder="Enter passcode (whales313)"
+                onChange={(e) => {
+                  setPasscode(e.target.value);
+                  if (loginError) setLoginError('');
+                }}
+                placeholder="Enter secret passcode"
                 autoComplete="current-password"
                 className="mt-1.5 w-full rounded-lg border border-slate-700 bg-[#0b0f19] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none focus:ring-2 focus:ring-cyan-400/30"
               />
             </div>
 
             {loginError && (
-              <p className="text-xs font-medium text-rose-400">{loginError}</p>
+              <div
+                role="alert"
+                className="flex items-center gap-2 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3.5 py-2.5 text-xs font-semibold text-rose-300"
+              >
+                <Lock className="h-3.5 w-3.5 shrink-0 text-rose-400" />
+                <span>{loginError}</span>
+              </div>
             )}
-
-            <div className="rounded-lg border border-cyan-500/20 bg-[#0b0f19]/70 px-3.5 py-2.5 text-xs text-slate-300">
-              Demo Credentials: <span className="font-mono text-cyan-300">admin</span> /{' '}
-              <span className="font-mono text-cyan-300">whales313</span>
-            </div>
 
             <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
               <button
                 type="button"
-                onClick={() => {
-                  setUsername('admin');
-                  setPasscode('whales313');
-                  setLoginError('');
-                  onLoginSuccess();
-                }}
-                className="min-h-[40px] rounded-lg border border-cyan-500/35 px-4 py-2 text-xs font-semibold text-cyan-300 hover:bg-cyan-500/10 transition-colors"
+                onClick={onClose}
+                className="min-h-[40px] rounded-lg border border-slate-700 px-4 py-2 text-xs font-semibold text-slate-300 hover:border-slate-500 hover:text-white transition-colors"
               >
-                Quick Demo Sign In
+                Cancel
               </button>
               <button
                 type="submit"
-                className="min-h-[40px] rounded-lg bg-gradient-to-r from-blue-600 to-sky-500 px-5 py-2 text-xs font-bold tracking-wider text-white shadow-[0_0_20px_rgba(14,165,233,0.4)] hover:brightness-110 transition-all"
+                className="inline-flex min-h-[40px] items-center gap-2 rounded-lg bg-gradient-to-r from-blue-600 to-sky-500 px-5 py-2 text-xs font-bold tracking-wider text-white shadow-[0_0_20px_rgba(14,165,233,0.4)] hover:brightness-110 transition-all"
               >
-                SIGN IN
+                <Lock className="h-3.5 w-3.5" />
+                <span>UNLOCK ADMIN</span>
               </button>
             </div>
           </form>

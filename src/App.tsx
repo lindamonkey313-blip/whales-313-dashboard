@@ -157,7 +157,7 @@ export default function App() {
 
       try {
         const separator = normalized.includes('?') ? '&' : '?';
-        const cacheBustedUrl = `${normalized}${separator}cachebust=${Date.now()}`;
+        const cacheBustedUrl = `${normalized}${separator}t=${Date.now()}`;
         const response = await fetch(cacheBustedUrl, {
           cache: 'no-store',
         });

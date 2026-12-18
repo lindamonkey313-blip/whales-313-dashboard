@@ -163,41 +163,114 @@ export function roundSales(value: number): number {
   return rounded === 0 ? 0 : rounded;
 }
 
-export function formatSalesCount(value: number): string {
-  return String(roundSales(value));
+export function formatDecimalCount(value: number): string {
+  return Number(value.toFixed(2)) === 0
+    ? '0'
+    : Number(value.toFixed(2)).toString();
+}
+
+export const formatSalesCount = formatDecimalCount;
+
+/**
+ * Shared helper to parse a decimal value from text:
+ * - Cleans whitespace: trim().toLowerCase().replace(/\s+/g, ' ')
+ * - Checks for leading-dot or decimal numbers using /(\d*\.\d+|\d+)/ first
+ * - Checks for "half" (returns 0.5)
+ * - Otherwise falls back to 1 for a valid entry
+ */
+export function parseDecimalValue(raw: unknown): number {
+  const cleaned = String(raw ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, ' ');
+  const match = cleaned.match(/(\d*\.\d+|\d+)/);
+  if (match) {
+    const val = parseFloat(match[1]);
+    if (Number.isFinite(val)) {
+      return roundSales(val);
+    }
+  }
+  if (cleaned.includes('half')) {
+    return 0.5;
+  }
+  return 1;
+}
+
+const HALF_WEIGHT_TOKEN_RE =
+  /^(?:0?\.5|half)(?:\s*(?:lead|sale)s?)?$/;
+
+/**
+ * Parses a row's Lead weight:
+ * - Checks any explicit lead-weight header column first
+ * - Checks Column H (Call Disposition) for 0.5 / .5 / 0.5 sale / 0.5 lead / half
+ * - Checks other non-timestamp/agent/phone columns for an exact standalone half/0.5 token
+ * - Otherwise counts the valid row as 1 Lead
+ */
+export function parseLeadValue(
+  colH: string,
+  cols: string[],
+  leadWeightColIndices: number[]
+): number {
+  for (const idx of leadWeightColIndices) {
+    const raw = (cols[idx] ?? '').trim();
+    if (!raw) continue;
+    const cleaned = raw.toLowerCase().replace(/\s+/g, ' ');
+    if (/(\d*\.\d+|\d+)|half/.test(cleaned)) {
+      return parseDecimalValue(raw);
+    }
+  }
+
+  const normalizedH = colH.trim().toLowerCase().replace(/\s+/g, ' ');
+  if (
+    normalizedH &&
+    (HALF_WEIGHT_TOKEN_RE.test(normalizedH) ||
+      (normalizedH.includes('lead') && /(\d*\.\d+|\d+)|half/.test(normalizedH)))
+  ) {
+    return parseDecimalValue(normalizedH);
+  }
+
+  // Scan remaining columns (skipping A=Timestamp, B=Agent, C/D=Phones, H=Disposition)
+  // for a standalone 0.5 / .5 / 0.5 lead / 0.5 sale / half marker
+  for (let c = 4; c < cols.length; c++) {
+    if (c === 7) continue;
+    const cell = (cols[c] ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
+    if (cell && HALF_WEIGHT_TOKEN_RE.test(cell)) {
+      return parseDecimalValue(cell);
+    }
+  }
+
+  return 1;
 }
 
 /**
- * Parses Column H (Call Disposition) case-insensitively into a numeric sale value:
- * - "0.5 sale", "0.5", "half sale" -> 0.5
+ * Parses Column H (Call Disposition) case-insensitively using parseDecimalValue:
+ * - "0.5 sale", ".5", "0.5", "half sale", "half" -> 0.5
  * - "sale" -> 1
  * - "<number> sale(s)" (e.g., "1 sale", "1.5 sale", "2 sales") -> that number
- * - anything else (e.g., "Decline", blank) -> 0
+ * - "0.5 lead" / "Decline" / "No Sale" / blank -> 0
  */
 export function parseSaleValue(rawDisposition: string): number {
-  const normalized = rawDisposition.trim().replace(/\s+/g, ' ').toLowerCase();
+  const normalized = String(rawDisposition ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, ' ');
   if (!normalized) return 0;
 
+  if (/\b(?:no|not)\s+sale\b/.test(normalized)) {
+    return 0;
+  }
+
+  if (normalized.includes('lead') && !normalized.includes('sale')) {
+    return 0;
+  }
+
   if (
-    normalized === '0.5 sale' ||
-    normalized === '0.5' ||
-    normalized === '.5 sale' ||
-    normalized === '.5' ||
-    normalized === 'half sale'
+    normalized.includes('sale') ||
+    HALF_WEIGHT_TOKEN_RE.test(normalized) ||
+    /^(\d*\.\d+|\d+)$/.test(normalized)
   ) {
-    return 0.5;
-  }
-
-  if (normalized === 'sale') {
-    return 1;
-  }
-
-  const numericSaleMatch = normalized.match(/^(\d+(?:\.\d+)?|\.\d+)\s*sales?$/);
-  if (numericSaleMatch) {
-    const num = Number(numericSaleMatch[1]);
-    if (Number.isFinite(num) && num >= 0) {
-      return roundSales(num);
-    }
+    const val = parseDecimalValue(normalized);
+    return val > 0 ? val : 0;
   }
 
   return 0;
@@ -209,15 +282,44 @@ export function parseSaleValue(rawDisposition: string): number {
  * - Column B (1): Agent Name (skips row if blank)
  * - Column C (2): Primary Phone Number
  * - Column D (3): Secondary Phone Number
- * - Column H (7): Call Disposition (SALE, 0.5 SALE, half sale, N sale, Decline)
+ * - Column H (7): Call Disposition (SALE, 0.5 SALE, half sale, 0.5 lead, N sale, Decline)
  */
 export function parseSheetRows(csvText: string): SheetRow[] {
   const matrix = parseCsvMatrix(csvText);
   if (matrix.length === 0) return [];
 
   const parsed: SheetRow[] = [];
+  const leadWeightColIndices: number[] = [];
 
-  for (let i = 0; i < matrix.length; i++) {
+  // Detect optional header row & any explicit lead-weight/credit columns
+  const firstRow = matrix[0];
+  const firstColA = (firstRow[0] ?? '').trim().toLowerCase();
+  const firstColB = (firstRow[1] ?? '').trim().toLowerCase();
+  const hasHeader =
+    firstColA.includes('timestamp') ||
+    firstColB === 'agent' ||
+    firstColB === 'agent name';
+
+  if (hasHeader) {
+    for (let c = 4; c < firstRow.length; c++) {
+      if (c === 7) continue;
+      const header = (firstRow[c] ?? '').trim().toLowerCase();
+      if (
+        header.includes('lead weight') ||
+        header.includes('lead count') ||
+        header.includes('lead credit') ||
+        header === 'lead' ||
+        header === 'leads' ||
+        header === 'weight'
+      ) {
+        leadWeightColIndices.push(c);
+      }
+    }
+  }
+
+  const startIndex = hasHeader ? 1 : 0;
+
+  for (let i = startIndex; i < matrix.length; i++) {
     const cols = matrix[i];
 
     const colA = (cols[0] ?? '').trim();
@@ -225,16 +327,6 @@ export function parseSheetRows(csvText: string): SheetRow[] {
     const colC = (cols[2] ?? '').trim();
     const colD = (cols[3] ?? '').trim();
     const colH = (cols[7] ?? '').trim();
-
-    // Detect and skip header row on row 0
-    if (
-      i === 0 &&
-      (colA.toLowerCase().includes('timestamp') ||
-        colB.trim().toLowerCase() === 'agent' ||
-        colB.trim().toLowerCase() === 'agent name')
-    ) {
-      continue;
-    }
 
     // Ignore rows where Agent Name (Column B) is blank
     const { agentKey, agentName } = normalizeAgentName(colB);
@@ -248,6 +340,7 @@ export function parseSheetRows(csvText: string): SheetRow[] {
       continue;
     }
 
+    const leadValue = parseLeadValue(colH, cols, leadWeightColIndices);
     const saleValue = parseSaleValue(colH);
     const isSale = saleValue > 0;
 
@@ -260,6 +353,7 @@ export function parseSheetRows(csvText: string): SheetRow[] {
       phonePrimary: colC,
       phoneSecondary: colD,
       disposition: colH || 'Decline',
+      leadValue,
       saleValue,
       isSale,
     });

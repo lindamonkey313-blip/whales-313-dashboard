@@ -15,7 +15,7 @@ import {
   TabId,
 } from './types/dashboard';
 import {
-  formatSalesCount,
+  formatDecimalCount,
   normalizeAgentName,
   normalizeGoogleSheetCsvUrl,
   parseSheetRows,
@@ -257,7 +257,7 @@ export default function App() {
         [selectedDate]: {
           ...(prev[selectedDate] ?? {}),
           [agentKey]: {
-            leadsDelta: Math.max(0, targetLeads) - csvLeads,
+            leadsDelta: roundSales(Math.max(0, targetLeads) - csvLeads),
             salesDelta: roundSales(Math.max(0, targetSales) - csvSales),
           },
         },
@@ -271,7 +271,9 @@ export default function App() {
       const current = dailyAgents.find((a) => a.agentKey === agentKey);
       if (!current) return;
       const nextLeads =
-        field === 'leads' ? Math.max(0, current.leads + delta) : current.leads;
+        field === 'leads'
+          ? roundSales(Math.max(0, current.leads + delta))
+          : current.leads;
       const nextSales =
         field === 'sales'
           ? roundSales(Math.max(0, current.sales + delta))
@@ -314,7 +316,7 @@ export default function App() {
         [selectedDate]: {
           ...(prev[selectedDate] ?? {}),
           [targetKey]: {
-            leadsDelta: payload.leads - csvLeads,
+            leadsDelta: roundSales(payload.leads - csvLeads),
             salesDelta: roundSales(payload.sales - csvSales),
           },
         },
@@ -350,7 +352,7 @@ export default function App() {
       0
     );
     return {
-      leads: totalLeads,
+      leads: Number(totalLeads.toFixed(2)),
       sales: Number(rawTotalSales.toFixed(2)),
     };
   }, [dailyAgents]);
@@ -468,7 +470,7 @@ export default function App() {
                       Leads
                     </span>
                     <strong className="font-mono text-xl font-bold tabular-nums text-white md:text-2xl leading-none">
-                      {dashboardTotals.leads}
+                      {formatDecimalCount(dashboardTotals.leads)}
                     </strong>
                   </div>
 
@@ -477,7 +479,7 @@ export default function App() {
                       Sales
                     </span>
                     <strong className="font-mono text-xl font-bold tabular-nums text-emerald-400 md:text-2xl leading-none">
-                      {formatSalesCount(dashboardTotals.sales)}
+                      {formatDecimalCount(dashboardTotals.sales)}
                     </strong>
                   </div>
 
@@ -510,7 +512,7 @@ export default function App() {
                           teamTargetReached ? 'text-emerald-400' : 'text-white'
                         }`}
                       >
-                        {dashboardTotals.leads} / {TEAM_DAILY_LEAD_TARGET}
+                        {formatDecimalCount(dashboardTotals.leads)} / {TEAM_DAILY_LEAD_TARGET}
                       </strong>
                     </div>
                     <div className="flex items-center gap-2 px-2">

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Minimize2 } from 'lucide-react';
 import { AgentDisplayData } from '../types/dashboard';
-import { formatSalesCount, roundSales } from '../utils/csvParser';
+import { formatDecimalCount, roundSales } from '../utils/csvParser';
 import { formatEasternTime } from '../utils/timezone';
 import { AgentCard } from './AgentCard';
 
@@ -41,7 +41,7 @@ export function BigScreenView({
   const totalLeads = agents.reduce((sum, agent) => sum + Number(agent.leads || 0), 0);
   const rawTotalSales = agents.reduce((sum, agent) => sum + Number(agent.sales || 0), 0);
   const totals = {
-    leads: totalLeads,
+    leads: roundSales(totalLeads),
     sales: roundSales(rawTotalSales),
   };
 
@@ -87,7 +87,7 @@ export function BigScreenView({
                 TEAM LEADS
               </span>
               <span className="font-mono text-3xl font-bold tabular-nums text-white">
-                {totals.leads}
+                {formatDecimalCount(totals.leads)}
               </span>
             </div>
             <div>
@@ -95,7 +95,7 @@ export function BigScreenView({
                 TEAM SALES
               </span>
               <span className="font-mono text-3xl font-bold tabular-nums text-emerald-400">
-                {formatSalesCount(totals.sales)}
+                {formatDecimalCount(totals.sales)}
               </span>
             </div>
           </div>

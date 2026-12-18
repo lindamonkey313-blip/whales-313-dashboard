@@ -1,6 +1,6 @@
 import { Pencil } from 'lucide-react';
 import { AgentDisplayData } from '../types/dashboard';
-import { formatSalesCount } from '../utils/csvParser';
+import { formatDecimalCount } from '../utils/csvParser';
 import { AgentAvatar } from './AgentAvatar';
 
 interface AgentCardProps {
@@ -66,7 +66,7 @@ export function AgentCard({
               isTvMode ? 'text-4xl' : 'text-3xl'
             }`}
           >
-            {agent.leads}
+            {formatDecimalCount(agent.leads)}
           </span>
         </div>
 
@@ -79,7 +79,7 @@ export function AgentCard({
               isTvMode ? 'text-4xl' : 'text-3xl'
             }`}
           >
-            {formatSalesCount(agent.sales)}
+            {formatDecimalCount(agent.sales)}
           </span>
         </div>
       </div>
@@ -93,7 +93,7 @@ export function AgentCard({
               targetReached ? 'text-emerald-400' : 'text-slate-200'
             }`}
           >
-            {agent.leads} / {AGENT_DAILY_LEAD_TARGET} Leads
+            {formatDecimalCount(agent.leads)} / {AGENT_DAILY_LEAD_TARGET} Leads
           </span>
         </div>
         <div

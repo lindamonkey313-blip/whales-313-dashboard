@@ -14,7 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { AgentDisplayData } from '../types/dashboard';
-import { formatSalesCount, roundSales } from '../utils/csvParser';
+import { formatDecimalCount, roundSales } from '../utils/csvParser';
 import { AgentAvatar } from './AgentAvatar';
 
 interface AdminModalProps {
@@ -256,7 +256,7 @@ export function AdminModal({
       setFormError('Agent name is required.');
       return;
     }
-    const parsedLeads = Math.max(0, Math.floor(Number(leadsInput) || 0));
+    const parsedLeads = roundSales(Math.max(0, Number(leadsInput) || 0));
     const parsedSales = roundSales(Math.max(0, Number(salesInput) || 0));
 
     onSaveAgent({
@@ -612,6 +612,7 @@ export function AdminModal({
                       id="agent-leads-input"
                       type="number"
                       min={0}
+                      step="0.5"
                       value={leadsInput}
                       onChange={(e) => setLeadsInput(e.target.value)}
                       className="mt-1.5 w-full rounded-lg border border-slate-700 bg-[#131b2e] px-3 py-2 font-mono text-sm font-bold tabular-nums text-white focus:border-cyan-400 focus:outline-none"
@@ -683,7 +684,7 @@ export function AdminModal({
                                 {agent.name}
                               </span>
                               <span className="font-mono text-[11px] text-slate-400 tabular-nums">
-                                CSV: {agent.csvLeads} L / {formatSalesCount(agent.csvSales)} S
+                                CSV: {formatDecimalCount(agent.csvLeads)} L / {formatDecimalCount(agent.csvSales)} S
                               </span>
                             </div>
                           </div>
@@ -700,7 +701,7 @@ export function AdminModal({
                                 onClick={() =>
                                   onSetAgentDailyCounts(
                                     agent.agentKey,
-                                    Math.max(0, agent.leads - 1),
+                                    roundSales(Math.max(0, agent.leads - 0.5)),
                                     agent.sales
                                   )
                                 }
@@ -709,7 +710,7 @@ export function AdminModal({
                                 <Minus className="h-3 w-3" />
                               </button>
                               <span className="w-8 text-center font-mono text-xs font-bold tabular-nums text-white">
-                                {agent.leads}
+                                {formatDecimalCount(agent.leads)}
                               </span>
                               <button
                                 type="button"
@@ -717,7 +718,7 @@ export function AdminModal({
                                 onClick={() =>
                                   onSetAgentDailyCounts(
                                     agent.agentKey,
-                                    agent.leads + 1,
+                                    roundSales(agent.leads + 0.5),
                                     agent.sales
                                   )
                                 }
@@ -747,7 +748,7 @@ export function AdminModal({
                                 <Minus className="h-3 w-3" />
                               </button>
                               <span className="w-8 text-center font-mono text-xs font-bold tabular-nums text-emerald-400">
-                                {formatSalesCount(agent.sales)}
+                                {formatDecimalCount(agent.sales)}
                               </span>
                               <button
                                 type="button"

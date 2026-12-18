@@ -9,6 +9,7 @@ export interface SheetRow {
   phonePrimary: string; // Column C
   phoneSecondary: string; // Column D
   disposition: string; // Column H
+  leadValue: number; // Numeric lead weight parsed from row/disposition (e.g., 0.5 or 1)
   saleValue: number; // Numeric sale value parsed from Column H (e.g., 0, 0.5, 1, 1.5)
   isSale: boolean; // True when saleValue > 0
 }

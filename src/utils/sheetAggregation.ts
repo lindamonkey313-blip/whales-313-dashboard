@@ -28,7 +28,7 @@ export function buildDailyAgentSummaries(
     }
     if (row.dateKey === dateKey) {
       const entry = map.get(row.agentKey)!;
-      entry.csvLeads += 1;
+      entry.csvLeads += row.leadValue;
       if (row.saleValue > 0) {
         entry.csvSales += row.saleValue;
       }
@@ -52,7 +52,8 @@ export function buildDailyAgentSummaries(
   for (const [agentKey, entry] of map.entries()) {
     const profile = profiles[agentKey];
     const adj = dateAdj[agentKey];
-    const leads = Math.max(0, entry.csvLeads + (adj?.leadsDelta ?? 0));
+    const csvLeads = roundSales(entry.csvLeads);
+    const leads = roundSales(Math.max(0, csvLeads + (adj?.leadsDelta ?? 0)));
     const csvSales = roundSales(entry.csvSales);
     const sales = roundSales(Math.max(0, csvSales + (adj?.salesDelta ?? 0)));
 
@@ -62,7 +63,7 @@ export function buildDailyAgentSummaries(
       photo: profile?.photo ?? null,
       leads,
       sales,
-      csvLeads: entry.csvLeads,
+      csvLeads,
       csvSales,
       isManualOnly: Boolean(profile?.isManualOnly),
     });
@@ -102,7 +103,7 @@ export function buildMonthlyAgentSummaries(
     }
     if (row.monthKey === monthKey) {
       const entry = map.get(row.agentKey)!;
-      entry.csvLeads += 1;
+      entry.csvLeads += row.leadValue;
       if (row.saleValue > 0) {
         entry.csvSales += row.saleValue;
       }
@@ -137,7 +138,8 @@ export function buildMonthlyAgentSummaries(
   for (const [agentKey, entry] of map.entries()) {
     const profile = profiles[agentKey];
     const adj = monthlyAdj.get(agentKey);
-    const leads = Math.max(0, entry.csvLeads + (adj?.leadsDelta ?? 0));
+    const csvLeads = roundSales(entry.csvLeads);
+    const leads = roundSales(Math.max(0, csvLeads + (adj?.leadsDelta ?? 0)));
     const csvSales = roundSales(entry.csvSales);
     const sales = roundSales(Math.max(0, csvSales + (adj?.salesDelta ?? 0)));
 
@@ -147,7 +149,7 @@ export function buildMonthlyAgentSummaries(
       photo: profile?.photo ?? null,
       leads,
       sales,
-      csvLeads: entry.csvLeads,
+      csvLeads,
       csvSales,
       isManualOnly: Boolean(profile?.isManualOnly),
       activeDays: Math.max(1, entry.days.size),

@@ -1,5 +1,6 @@
 import { ChangeEvent, FormEvent, useEffect, useState } from 'react';
 import {
+  Image as ImageIcon,
   Link2,
   Lock,
   LogOut,
@@ -40,6 +41,11 @@ interface AdminModalProps {
   ) => void;
   onDeleteManualAgent: (agentKey: string) => void;
   onClearAllAdjustments: () => void;
+  backgroundImage: string | null;
+  overlayOpacity: number;
+  onChangeBackgroundImage: (url: string | null) => void;
+  onChangeOverlayOpacity: (opacity: number) => void;
+  onResetBackground: () => void;
 }
 
 function compressImageFile(file: File): Promise<string> {
@@ -71,6 +77,42 @@ function compressImageFile(file: File): Promise<string> {
   });
 }
 
+function compressBackgroundImage(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const maxWidth = 1600;
+        const maxHeight = 1000;
+        let { width, height } = img;
+        if (width > maxWidth) {
+          height = Math.round((height * maxWidth) / width);
+          width = maxWidth;
+        }
+        if (height > maxHeight) {
+          width = Math.round((width * maxHeight) / height);
+          height = maxHeight;
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, width);
+        canvas.height = Math.max(1, height);
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(String(reader.result));
+          return;
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL('image/jpeg', 0.78));
+      };
+      img.onerror = () => reject(new Error('Could not load background image'));
+      img.src = String(reader.result);
+    };
+    reader.onerror = () => reject(new Error('Failed to read background file'));
+    reader.readAsDataURL(file);
+  });
+}
+
 export function AdminModal({
   isOpen,
   onClose,
@@ -86,12 +128,21 @@ export function AdminModal({
   onSetAgentDailyCounts,
   onDeleteManualAgent,
   onClearAllAdjustments,
+  backgroundImage,
+  overlayOpacity,
+  onChangeBackgroundImage,
+  onChangeOverlayOpacity,
+  onResetBackground,
 }: AdminModalProps) {
   const [username, setUsername] = useState('');
   const [passcode, setPasscode] = useState('');
   const [loginError, setLoginError] = useState('');
 
   const [urlDraft, setUrlDraft] = useState(sheetUrl);
+  const [bgUrlDraft, setBgUrlDraft] = useState(
+    backgroundImage && !backgroundImage.startsWith('data:') ? backgroundImage : ''
+  );
+  const [bgError, setBgError] = useState('');
 
   const [editingKey, setEditingKey] = useState<string | null>(null);
   const [nameInput, setNameInput] = useState('');
@@ -103,6 +154,10 @@ export function AdminModal({
   useEffect(() => {
     if (!isOpen) return;
     setUrlDraft(sheetUrl);
+    setBgUrlDraft(
+      backgroundImage && !backgroundImage.startsWith('data:') ? backgroundImage : ''
+    );
+    setBgError('');
     setLoginError('');
     if (!isAdmin) {
       setPasscode('');
@@ -123,7 +178,7 @@ export function AdminModal({
       setSalesInput('0');
       setFormError('');
     }
-  }, [isOpen, isAdmin, initialEditingAgent, sheetUrl]);
+  }, [isOpen, isAdmin, initialEditingAgent, sheetUrl, backgroundImage]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -157,6 +212,20 @@ export function AdminModal({
       setFormError('');
     } catch {
       setFormError('Could not process that image file. Try a PNG or JPG.');
+    }
+    e.target.value = '';
+  };
+
+  const handleBackgroundUpload = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const dataUrl = await compressBackgroundImage(file);
+      onChangeBackgroundImage(dataUrl);
+      setBgUrlDraft('');
+      setBgError('');
+    } catch {
+      setBgError('Could not process that background image. Try a JPG or PNG.');
     }
     e.target.value = '';
   };
@@ -343,6 +412,122 @@ export function AdminModal({
                 </button>
               </div>
             </form>
+
+            {/* Background Image Settings */}
+            <div className="rounded-xl border border-cyan-500/25 bg-[#0b0f19]/70 p-4 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-cyan-300">
+                  <ImageIcon className="h-3.5 w-3.5" />
+                  <span>Background Image</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onResetBackground();
+                    setBgUrlDraft('');
+                    setBgError('');
+                  }}
+                  className="inline-flex min-h-[32px] items-center gap-1.5 rounded-lg border border-slate-700 px-3 py-1 text-xs font-semibold text-slate-300 hover:border-cyan-400/60 hover:text-white transition-colors"
+                >
+                  <RotateCcw className="h-3 w-3" />
+                  <span>Reset to Default Dark</span>
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-12 md:items-center">
+                {/* Live Mini Preview */}
+                <div className="relative h-24 w-full overflow-hidden rounded-lg border border-slate-700 bg-[#0b0f19] md:col-span-3">
+                  {backgroundImage && (
+                    <div
+                      className="absolute inset-0 bg-cover bg-center"
+                      style={{ backgroundImage: `url("${backgroundImage.replace(/"/g, '\\"')}")` }}
+                    />
+                  )}
+                  <div
+                    className="absolute inset-0"
+                    style={{
+                      backgroundColor: `rgba(11, 15, 25, ${overlayOpacity})`,
+                    }}
+                  />
+                  <div className="relative flex h-full items-center justify-center px-2 text-center text-[11px] font-semibold tracking-wider text-slate-200">
+                    {backgroundImage ? 'Active Backdrop' : 'Default Dark (#0b0f19)'}
+                  </div>
+                </div>
+
+                {/* Controls: Upload, URL, Overlay Opacity */}
+                <div className="space-y-3 md:col-span-9">
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const trimmed = bgUrlDraft.trim();
+                      if (!trimmed) {
+                        setBgError('Paste a direct image URL or upload a file.');
+                        return;
+                      }
+                      onChangeBackgroundImage(trimmed);
+                      setBgError('');
+                    }}
+                    className="flex flex-col gap-2 sm:flex-row"
+                  >
+                    <input
+                      type="url"
+                      value={bgUrlDraft}
+                      onChange={(e) => {
+                        setBgUrlDraft(e.target.value);
+                        if (bgError) setBgError('');
+                      }}
+                      placeholder="Paste direct image URL (https://...)"
+                      aria-label="Direct background image URL"
+                      className="flex-1 rounded-lg border border-slate-700 bg-[#131b2e] px-3.5 py-2 text-xs font-mono text-white placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none"
+                    />
+                    <button
+                      type="submit"
+                      className="min-h-[38px] rounded-lg border border-cyan-500/40 bg-cyan-500/15 px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-cyan-200 hover:bg-cyan-500/25 transition-colors whitespace-nowrap shrink-0"
+                    >
+                      Apply URL
+                    </button>
+                    <label className="inline-flex min-h-[38px] cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-white hover:bg-blue-500 transition-colors whitespace-nowrap shrink-0">
+                      <Upload className="h-3.5 w-3.5" />
+                      <span>Upload File</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handleBackgroundUpload}
+                        className="sr-only"
+                      />
+                    </label>
+                  </form>
+
+                  <div className="flex flex-wrap items-center gap-3">
+                    <label
+                      htmlFor="bg-overlay-opacity"
+                      className="text-xs font-semibold text-slate-300 whitespace-nowrap"
+                    >
+                      Dark Overlay Opacity
+                    </label>
+                    <input
+                      id="bg-overlay-opacity"
+                      type="range"
+                      min={0}
+                      max={95}
+                      step={1}
+                      value={Math.round(overlayOpacity * 100)}
+                      onChange={(e) =>
+                        onChangeOverlayOpacity(Number(e.target.value) / 100)
+                      }
+                      className="h-2 flex-1 min-w-[140px] cursor-pointer accent-cyan-400"
+                    />
+                    <span className="w-10 text-right font-mono text-xs font-bold tabular-nums text-cyan-300">
+                      {Math.round(overlayOpacity * 100)}%
+                    </span>
+                  </div>
+
+                  {bgError && (
+                    <p className="text-xs font-medium text-rose-400">{bgError}</p>
+                  )}
+                </div>
+              </div>
+            </div>
 
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
               {/* Left: Edit / Add Agent & Photo Form */}

@@ -25,7 +25,7 @@ export function TopNav({
   onOpenAdmin,
 }: TopNavProps) {
   return (
-    <header className="sticky top-0 z-30 border-b border-cyan-500/15 bg-[#0b0f19]/90 backdrop-blur-md">
+    <header className="sticky top-0 z-30 border-b border-cyan-500/15 bg-[#0b0f19]/75 backdrop-blur-md">
       <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-4 px-4 py-3.5 sm:px-6 lg:flex-nowrap lg:gap-8 lg:px-8">
         {/* Left: Logo Area for SPARKS BPO */}
         <button
@@ -61,7 +61,7 @@ export function TopNav({
         {/* Center: Navigation Tabs */}
         <nav
           aria-label="Primary navigation"
-          className="order-3 flex w-full items-center justify-center gap-1.5 overflow-x-auto rounded-xl bg-[#131b2e] p-1 border border-slate-800/80 lg:order-2 lg:w-auto"
+          className="order-3 flex w-full items-center justify-center gap-1.5 overflow-x-auto rounded-xl bg-[#131b2e]/75 backdrop-blur-md p-1 border border-slate-800/80 lg:order-2 lg:w-auto"
         >
           {TABS.map((tab) => {
             const isActive = activeTab === tab;

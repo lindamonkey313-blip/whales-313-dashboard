@@ -25,7 +25,7 @@ export function AgentCard({
 
   return (
     <article
-      className={`group relative flex flex-col justify-between rounded-2xl bg-[#131b2e] border border-cyan-500/20 transition-all duration-200 ease-out hover:border-cyan-400/55 hover:shadow-[0_0_30px_rgba(14,165,233,0.16)] ${
+      className={`group relative flex flex-col justify-between rounded-2xl bg-[#131b2e]/75 backdrop-blur-md border border-cyan-500/20 transition-all duration-200 ease-out hover:border-cyan-400/55 hover:shadow-[0_0_30px_rgba(14,165,233,0.16)] ${
         isTvMode ? 'p-7' : 'p-6'
       }`}
     >

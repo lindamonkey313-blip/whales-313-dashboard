@@ -47,7 +47,7 @@ export function BigScreenView({
   );
 
   return (
-    <div className="min-h-screen bg-[#0b0f19] px-6 py-6 sm:px-10 sm:py-8">
+    <div className="min-h-screen px-6 py-6 sm:px-10 sm:py-8">
       {/* Minimal TV Display Strip (Navbar Hidden) */}
       <div className="mx-auto mb-7 flex max-w-[1600px] flex-wrap items-center justify-between gap-4 border-b border-cyan-500/20 pb-5">
         <div className="flex items-center gap-4">
@@ -113,7 +113,7 @@ export function BigScreenView({
           <button
             type="button"
             onClick={onExit}
-            className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-slate-700/80 bg-[#131b2e] px-3.5 py-2 text-xs font-semibold text-slate-300 transition-colors hover:border-cyan-400/60 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 whitespace-nowrap shrink-0"
+            className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-slate-700/80 bg-[#131b2e]/75 backdrop-blur-md px-3.5 py-2 text-xs font-semibold text-slate-300 transition-colors hover:border-cyan-400/60 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 whitespace-nowrap shrink-0"
           >
             <Minimize2 className="h-3.5 w-3.5 text-cyan-400" />
             <span>Exit Big Screen</span>
@@ -123,7 +123,7 @@ export function BigScreenView({
 
       {/* 4-Column TV Display Grid */}
       {agents.length === 0 ? (
-        <div className="mx-auto max-w-[1600px] rounded-2xl border border-cyan-500/20 bg-[#131b2e] px-8 py-16 text-center text-slate-400">
+        <div className="mx-auto max-w-[1600px] rounded-2xl border border-cyan-500/20 bg-[#131b2e]/75 backdrop-blur-md px-8 py-16 text-center text-slate-400">
           Connect a Google Sheet CSV URL to display live agent scores.
         </div>
       ) : (

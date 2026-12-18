@@ -32,6 +32,9 @@ const STORAGE_KEY = 'whales313_live_sheet_v1';
 const AUTO_REFRESH_MS = 60_000;
 const DEFAULT_SHEET_CSV_URL =
   'https://docs.google.com/spreadsheets/d/e/2PACX-1vSy5eR9uwvPuf4Ufg5cg1ayUrzVm4JDyqPssc92yd5V_ywe1NNwlLzNNFjc3Layyuv4fLuViJ2aO8lp/pub?gid=189903391&single=true&output=csv';
+const DEFAULT_BACKGROUND_IMAGE =
+  '/src/assets/images/dashboard_bg_backdrop_1797620949737.jpg';
+const DEFAULT_OVERLAY_OPACITY = 0.78;
 
 function loadInitialPersistedState(): PersistedLiveState {
   const urlFromQuery =
@@ -44,11 +47,24 @@ function loadInitialPersistedState(): PersistedLiveState {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<PersistedLiveState>;
+      const hasSavedBg = Object.prototype.hasOwnProperty.call(
+        parsed,
+        'backgroundImage'
+      );
+      const savedOpacity =
+        typeof parsed.backgroundOverlayOpacity === 'number'
+          ? Math.min(0.95, Math.max(0, parsed.backgroundOverlayOpacity))
+          : DEFAULT_OVERLAY_OPACITY;
+
       return {
         sheetUrl:
           urlFromQuery || parsed.sheetUrl || envUrl || DEFAULT_SHEET_CSV_URL,
         profiles: parsed.profiles ?? {},
         adjustments: parsed.adjustments ?? {},
+        backgroundImage: hasSavedBg
+          ? parsed.backgroundImage ?? null
+          : DEFAULT_BACKGROUND_IMAGE,
+        backgroundOverlayOpacity: savedOpacity,
       };
     }
   } catch {
@@ -59,6 +75,8 @@ function loadInitialPersistedState(): PersistedLiveState {
     sheetUrl: urlFromQuery || envUrl || DEFAULT_SHEET_CSV_URL,
     profiles: {},
     adjustments: {},
+    backgroundImage: DEFAULT_BACKGROUND_IMAGE,
+    backgroundOverlayOpacity: DEFAULT_OVERLAY_OPACITY,
   };
 }
 
@@ -88,16 +106,28 @@ export default function App() {
   const [isAdmin, setIsAdmin] = useState(false);
   const [isAdminModalOpen, setIsAdminModalOpen] = useState(false);
   const [editingAgent, setEditingAgent] = useState<AgentDisplayData | null>(null);
+  const [backgroundImage, setBackgroundImage] = useState<string | null>(
+    initialState.backgroundImage ?? null
+  );
+  const [overlayOpacity, setOverlayOpacity] = useState<number>(
+    initialState.backgroundOverlayOpacity ?? DEFAULT_OVERLAY_OPACITY
+  );
 
-  // Persist Sheet URL, uploaded agent photos, and manual count adjustments
+  // Persist Sheet URL, uploaded agent photos, manual count adjustments, and background preferences
   useEffect(() => {
     try {
-      const payload: PersistedLiveState = { sheetUrl, profiles, adjustments };
+      const payload: PersistedLiveState = {
+        sheetUrl,
+        profiles,
+        adjustments,
+        backgroundImage,
+        backgroundOverlayOpacity: overlayOpacity,
+      };
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
     } catch {
       // Safeguard against storage quota exceeded
     }
-  }, [sheetUrl, profiles, adjustments]);
+  }, [sheetUrl, profiles, adjustments, backgroundImage, overlayOpacity]);
 
   const fetchLiveSheet = useCallback(
     async (targetUrl: string, options?: { silent?: boolean }) => {
@@ -328,18 +358,46 @@ export default function App() {
   const teamTargetBarPct = Math.min(100, teamTargetRawPct);
   const teamTargetReached = dashboardTotals.leads >= TEAM_DAILY_LEAD_TARGET;
 
+  const handleResetBackground = useCallback(() => {
+    setBackgroundImage(null);
+    setOverlayOpacity(DEFAULT_OVERLAY_OPACITY);
+  }, []);
+
+  const backgroundLayers = (
+    <>
+      <div
+        aria-hidden="true"
+        className="fixed inset-0 -z-20 bg-[#0b0f19] bg-cover bg-center bg-fixed"
+        style={
+          backgroundImage
+            ? { backgroundImage: `url("${backgroundImage.replace(/"/g, '\\"')}")` }
+            : undefined
+        }
+      />
+      <div
+        aria-hidden="true"
+        className="fixed inset-0 -z-10 pointer-events-none"
+        style={{ backgroundColor: `rgba(11, 15, 25, ${overlayOpacity})` }}
+      />
+    </>
+  );
+
   if (activeTab === 'BIG SCREEN') {
     return (
-      <BigScreenView
-        agents={dailyAgents}
-        selectedDate={selectedDate}
-        onExit={() => setActiveTab('DASHBOARD')}
-      />
+      <div className="relative isolate min-h-screen text-slate-100">
+        {backgroundLayers}
+        <BigScreenView
+          agents={dailyAgents}
+          selectedDate={selectedDate}
+          onExit={() => setActiveTab('DASHBOARD')}
+        />
+      </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#0b0f19] text-slate-100 flex flex-col">
+    <div className="relative isolate min-h-screen text-slate-100 flex flex-col">
+      {backgroundLayers}
       <TopNav
         activeTab={activeTab}
         onSelectTab={setActiveTab}
@@ -356,7 +414,7 @@ export default function App() {
 
       <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-8 sm:px-6 lg:px-8">
         {fetchError && (
-          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-500/40 bg-rose-500/10 backdrop-blur-md px-4 py-3 text-sm text-rose-200">
             <div className="flex items-center gap-2.5">
               <AlertCircle className="h-4 w-4 shrink-0 text-rose-400" />
               <span>{fetchError}</span>
@@ -373,7 +431,7 @@ export default function App() {
 
         {activeTab === 'DASHBOARD' && (
           <section className="space-y-6">
-            <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-cyan-500/20 bg-[#131b2e]/80 px-5 py-4 sm:px-6 sm:py-5">
+            <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-cyan-500/20 bg-[#131b2e]/75 backdrop-blur-md px-5 py-4 sm:px-6 sm:py-5">
               <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
                 <div className="flex flex-col gap-1">
                   <h1 className="font-display text-3xl font-extrabold tracking-tight text-white md:text-4xl">
@@ -494,7 +552,7 @@ export default function App() {
             </div>
 
             {!sheetUrl && dailyAgents.length === 0 ? (
-              <div className="mx-auto max-w-2xl rounded-2xl border border-cyan-500/25 bg-[#131b2e] p-8 text-center">
+              <div className="mx-auto max-w-2xl rounded-2xl border border-cyan-500/25 bg-[#131b2e]/75 backdrop-blur-md p-8 text-center">
                 <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-cyan-500/15 text-cyan-300">
                   <Link2 className="h-6 w-6" />
                 </div>
@@ -530,12 +588,12 @@ export default function App() {
                 {Array.from({ length: 4 }).map((_, idx) => (
                   <div
                     key={idx}
-                    className="h-60 animate-pulse rounded-2xl border border-slate-800 bg-[#131b2e]"
+                    className="h-60 animate-pulse rounded-2xl border border-slate-800 bg-[#131b2e]/75 backdrop-blur-md"
                   />
                 ))}
               </div>
             ) : dailyAgents.length === 0 ? (
-              <div className="rounded-2xl border border-cyan-500/20 bg-[#131b2e] px-6 py-14 text-center">
+              <div className="rounded-2xl border border-cyan-500/20 bg-[#131b2e]/75 backdrop-blur-md px-6 py-14 text-center">
                 <p className="text-base font-medium text-slate-300">
                   No valid rows with an Agent Name found in the connected CSV.
                 </p>
@@ -600,6 +658,11 @@ export default function App() {
         onSetAgentDailyCounts={handleSetAgentDailyCounts}
         onDeleteManualAgent={handleDeleteManualAgent}
         onClearAllAdjustments={handleClearAllAdjustments}
+        backgroundImage={backgroundImage}
+        overlayOpacity={overlayOpacity}
+        onChangeBackgroundImage={setBackgroundImage}
+        onChangeOverlayOpacity={setOverlayOpacity}
+        onResetBackground={handleResetBackground}
       />
     </div>
   );

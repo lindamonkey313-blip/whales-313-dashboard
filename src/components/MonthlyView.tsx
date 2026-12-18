@@ -66,13 +66,13 @@ export function MonthlyView({ monthlyAgents, selectedDate }: MonthlyViewProps) {
       </div>
 
       {monthlyAgents.length === 0 ? (
-        <div className="rounded-2xl border border-cyan-500/20 bg-[#131b2e] px-6 py-12 text-center text-sm text-slate-400">
+        <div className="rounded-2xl border border-cyan-500/20 bg-[#131b2e]/75 backdrop-blur-md px-6 py-12 text-center text-sm text-slate-400">
           No agent data available for {monthLabel}.
         </div>
       ) : (
         <>
           {/* Bar Comparison Visual */}
-          <div className="rounded-2xl border border-cyan-500/20 bg-[#131b2e] p-6">
+          <div className="rounded-2xl border border-cyan-500/20 bg-[#131b2e]/75 backdrop-blur-md p-6">
             <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
               <h2 className="font-display text-base font-bold uppercase tracking-wider text-white">
                 Leads vs Sales by Agent
@@ -128,7 +128,7 @@ export function MonthlyView({ monthlyAgents, selectedDate }: MonthlyViewProps) {
           </div>
 
           {/* Monthly Rollup Table */}
-          <div className="overflow-hidden rounded-2xl border border-cyan-500/20 bg-[#131b2e]">
+          <div className="overflow-hidden rounded-2xl border border-cyan-500/20 bg-[#131b2e]/75 backdrop-blur-md">
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>

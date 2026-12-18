@@ -142,7 +142,7 @@ export function SalesView({
       </div>
 
       {/* Agent Leaderboard */}
-      <div className="overflow-hidden rounded-2xl border border-cyan-500/20 bg-[#131b2e]">
+      <div className="overflow-hidden rounded-2xl border border-cyan-500/20 bg-[#131b2e]/75 backdrop-blur-md">
         {rows.length === 0 ? (
           <div className="px-6 py-12 text-center text-sm text-slate-400">
             No agent records found for {selectedDate}.
@@ -243,7 +243,7 @@ export function SalesView({
       </div>
 
       {/* Live Sheet Call Log for Selected Date */}
-      <div className="overflow-hidden rounded-2xl border border-cyan-500/20 bg-[#131b2e]">
+      <div className="overflow-hidden rounded-2xl border border-cyan-500/20 bg-[#131b2e]/75 backdrop-blur-md">
         <div className="flex items-center justify-between border-b border-slate-800 px-6 py-4">
           <h2 className="font-display text-sm font-bold uppercase tracking-wider text-white">
             Call Submissions ({filteredCallLogs.length})
@@ -259,7 +259,7 @@ export function SalesView({
         ) : (
           <div className="max-h-[360px] overflow-auto">
             <table className="w-full text-left border-collapse">
-              <thead className="sticky top-0 bg-[#131b2e]">
+              <thead className="sticky top-0 bg-[#131b2e]/90 backdrop-blur-md">
                 <tr className="border-b border-slate-800 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">
                   <th className="py-3 pl-6 pr-3">Timestamp</th>
                   <th className="py-3 px-3">Agent</th>

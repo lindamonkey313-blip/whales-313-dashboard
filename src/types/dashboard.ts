@@ -41,4 +41,6 @@ export interface PersistedLiveState {
   sheetUrl: string;
   profiles: Record<string, AgentProfileStore>;
   adjustments: DateAdjustmentsMap;
+  backgroundImage?: string | null;
+  backgroundOverlayOpacity?: number;
 }

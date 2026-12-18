@@ -270,25 +270,31 @@ function findColumnIndexByHeaders(headers: string[]): {
 
 /**
  * Exact per-row scoring rule:
- * - Leads: ALWAYS 1 per valid submission row (never halved).
- * - Sales: Clean Column H with trim().toLowerCase().replace(/\s+/g, ' '):
- *   - 'half sale' or '0.5 sale' -> 0.5
- *   - 'sale' -> 1
- *   - otherwise (e.g., 'decline' or blank) -> 0
+ * - Leads: ALWAYS 1 per valid submission row (leads += 1).
+ * - Sales: Strip zero-width chars/BOM/quotes, trim, lowercase, collapse spaces:
+ *   - includes('half' | '0.5' | '.5') and not 'no sale' / 'decline' -> 0.5
+ *   - else includes('sale') and not 'no sale' / 'decline' -> 1
+ *   - else -> 0
  */
 export function computeRowValues(
   dispositionRaw: string
 ): { leadValue: number; saleValue: number } {
   const status = String(dispositionRaw ?? '')
+    .replace(/[\u200B-\u200D\uFEFF"]/g, '')
     .trim()
     .toLowerCase()
     .replace(/\s+/g, ' ');
 
-  if (status === 'half sale' || status === '0.5 sale') {
+  const isExcluded = status.includes('no sale') || status.includes('decline');
+
+  if (
+    !isExcluded &&
+    (status.includes('half') || status.includes('0.5') || status.includes('.5'))
+  ) {
     return { leadValue: 1, saleValue: 0.5 };
   }
 
-  if (status === 'sale') {
+  if (!isExcluded && status.includes('sale')) {
     return { leadValue: 1, saleValue: 1 };
   }
 
@@ -383,6 +389,7 @@ export function parseSheetCsv(csvText: string): ParsedSheetResult {
       phonePrimary: colPhonePrimary,
       phoneSecondary: colPhoneSecondary,
       disposition: colDisposition || 'Decline',
+      rawDisposition: colDisposition,
       leadValue,
       saleValue,
       isSale: saleValue > 0,

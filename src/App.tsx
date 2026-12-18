@@ -236,6 +236,15 @@ export default function App() {
     [sheetRows, selectedDate]
   );
 
+  useEffect(() => {
+    if (sheetRows.length === 0 && csvMeta.headers.length === 0) return;
+    console.log('[SHEET DEBUG]', {
+      headers: csvMeta.headers,
+      sampleRow: sheetRows[0],
+      dispositions: dayRows.map((r) => r.rawDisposition),
+    });
+  }, [csvMeta.headers, sheetRows, dayRows]);
+
   const csvDebug: CsvDebugInfo = useMemo(() => {
     const sourceRows = dayRows.length > 0 ? dayRows : sheetRows;
     const bilalRows = sourceRows.filter((r) =>

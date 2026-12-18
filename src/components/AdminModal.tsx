@@ -13,7 +13,7 @@ import {
   UserPlus,
   X,
 } from 'lucide-react';
-import { AgentDisplayData } from '../types/dashboard';
+import { AgentDisplayData, CsvDebugInfo } from '../types/dashboard';
 import { formatDecimalCount, roundSales } from '../utils/csvParser';
 import { AgentAvatar } from './AgentAvatar';
 
@@ -47,6 +47,7 @@ interface AdminModalProps {
   onChangeBackgroundImage: (url: string | null) => void;
   onChangeOverlayOpacity: (opacity: number) => void;
   onResetBackground: () => void;
+  csvDebug: CsvDebugInfo;
 }
 
 function compressImageFile(file: File): Promise<string> {
@@ -134,6 +135,7 @@ export function AdminModal({
   onChangeBackgroundImage,
   onChangeOverlayOpacity,
   onResetBackground,
+  csvDebug,
 }: AdminModalProps) {
   const [username, setUsername] = useState('');
   const [passcode, setPasscode] = useState('');
@@ -378,6 +380,73 @@ export function AdminModal({
                 <span>UNLOCK ADMIN</span>
               </button>
             </div>
+
+            {/* Tiny CSV Debug Badge for verifying live columns & Bilal Awan parsed rows */}
+            <details className="rounded-lg border border-slate-800 bg-[#0b0f19]/80 px-3 py-2 text-[11px] text-slate-400">
+              <summary className="cursor-pointer select-none font-mono font-semibold text-cyan-300/90 hover:text-cyan-200">
+                CSV Debug · Disp Col [{csvDebug.dispositionColIndex}] · {csvDebug.bilalRows.length} Bilal Row(s) / {csvDebug.totalRows} Total
+              </summary>
+              <div className="mt-2.5 space-y-2.5 border-t border-slate-800/80 pt-2.5 font-mono text-[10px] leading-relaxed">
+                <div>
+                  <span className="block font-semibold uppercase tracking-wider text-slate-300">
+                    Raw Headers ({csvDebug.headers.length}):
+                  </span>
+                  {csvDebug.headers.length === 0 ? (
+                    <span className="text-slate-500">No header row detected</span>
+                  ) : (
+                    <div className="mt-1 flex flex-wrap gap-1">
+                      {csvDebug.headers.map((h, i) => (
+                        <span
+                          key={`${h}-${i}`}
+                          className={`rounded px-1.5 py-0.5 ${
+                            i === csvDebug.dispositionColIndex
+                              ? 'border border-cyan-400/50 bg-cyan-500/15 text-cyan-200'
+                              : 'bg-slate-800/80 text-slate-300'
+                          }`}
+                        >
+                          [{i}] {h || '(empty)'}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div>
+                  <span className="block font-semibold uppercase tracking-wider text-slate-300">
+                    Bilal Awan Parsed Rows ({csvDebug.bilalRows.length}):
+                  </span>
+                  {csvDebug.bilalRows.length === 0 ? (
+                    <span className="text-slate-500">No rows matched &quot;Bilal Awan&quot;</span>
+                  ) : (
+                    <div className="mt-1 space-y-1.5 max-h-40 overflow-y-auto pr-1">
+                      {csvDebug.bilalRows.map((row, idx) => (
+                        <div
+                          key={`${row.timestampRaw}-${idx}`}
+                          className="rounded border border-slate-800 bg-[#131b2e]/80 p-2 text-slate-300 break-words"
+                        >
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                            <span className="text-white font-bold">
+                              L: {formatDecimalCount(row.leadValue)}
+                            </span>
+                            <span className="text-emerald-400 font-bold">
+                              S: {formatDecimalCount(row.saleValue)}
+                            </span>
+                            <span className="text-cyan-300">
+                              Disp: &quot;{row.disposition}&quot;
+                            </span>
+                          </div>
+                          {row.rawCells && (
+                            <div className="mt-1 text-[9px] text-slate-400">
+                              [{row.rawCells.map((c) => `"${c}"`).join(', ')}]
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </details>
           </form>
         ) : (
           <div className="space-y-6 p-6">

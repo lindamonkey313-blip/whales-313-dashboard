@@ -8,10 +8,19 @@ export interface SheetRow {
   agentName: string; // trimmed, collapsed whitespace, display casing
   phonePrimary: string; // Column C
   phoneSecondary: string; // Column D
-  disposition: string; // Column H
+  disposition: string; // Matched disposition/status column (fallback Column H)
   leadValue: number; // Numeric lead weight parsed from row/disposition (e.g., 0.5 or 1)
-  saleValue: number; // Numeric sale value parsed from Column H (e.g., 0, 0.5, 1, 1.5)
+  saleValue: number; // Numeric sale value parsed from row/disposition (e.g., 0, 0.5, 1, 1.5)
   isSale: boolean; // True when saleValue > 0
+  rawCells?: string[]; // Raw CSV cells for debugging
+}
+
+export interface CsvDebugInfo {
+  headers: string[];
+  dispositionColIndex: number;
+  bilalRows: SheetRow[];
+  totalRows: number;
+  fetchUrl: string | null;
 }
 
 export interface AgentDisplayData {

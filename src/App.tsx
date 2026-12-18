@@ -9,6 +9,7 @@ import { TopNav } from './components/TopNav';
 import {
   AgentDisplayData,
   AgentProfileStore,
+  CsvDebugInfo,
   DateAdjustmentsMap,
   PersistedLiveState,
   SheetRow,
@@ -18,7 +19,7 @@ import {
   formatDecimalCount,
   normalizeAgentName,
   normalizeGoogleSheetCsvUrl,
-  parseSheetRows,
+  parseSheetCsv,
   roundSales,
 } from './utils/csvParser';
 import {
@@ -95,6 +96,11 @@ export default function App() {
   );
 
   const [sheetRows, setSheetRows] = useState<SheetRow[]>([]);
+  const [csvMeta, setCsvMeta] = useState<{
+    headers: string[];
+    dispositionColIndex: number;
+    fetchUrl: string | null;
+  }>({ headers: [], dispositionColIndex: 7, fetchUrl: null });
   const [isLoading, setIsLoading] = useState<boolean>(Boolean(initialState.sheetUrl));
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
   const [fetchError, setFetchError] = useState<string | null>(null);
@@ -151,7 +157,7 @@ export default function App() {
 
       try {
         const separator = normalized.includes('?') ? '&' : '?';
-        const cacheBustedUrl = `${normalized}${separator}_cb=${Date.now()}`;
+        const cacheBustedUrl = `${normalized}${separator}cachebust=${Date.now()}`;
         const response = await fetch(cacheBustedUrl, {
           cache: 'no-store',
         });
@@ -167,8 +173,13 @@ export default function App() {
           );
         }
 
-        const parsedRows = parseSheetRows(csvText);
-        setSheetRows(parsedRows);
+        const parsed = parseSheetCsv(csvText);
+        setSheetRows(parsed.rows);
+        setCsvMeta({
+          headers: parsed.headers,
+          dispositionColIndex: parsed.dispositionColIndex,
+          fetchUrl: cacheBustedUrl,
+        });
         setFetchError(null);
         setLastSyncedAt(formatEasternTime(new Date()));
       } catch (err) {
@@ -224,6 +235,20 @@ export default function App() {
     () => sheetRows.filter((r) => r.dateKey === selectedDate),
     [sheetRows, selectedDate]
   );
+
+  const csvDebug: CsvDebugInfo = useMemo(() => {
+    const sourceRows = dayRows.length > 0 ? dayRows : sheetRows;
+    const bilalRows = sourceRows.filter((r) =>
+      r.agentKey.includes('bilal awan')
+    );
+    return {
+      headers: csvMeta.headers,
+      dispositionColIndex: csvMeta.dispositionColIndex,
+      bilalRows,
+      totalRows: sourceRows.length,
+      fetchUrl: csvMeta.fetchUrl,
+    };
+  }, [dayRows, sheetRows, csvMeta]);
 
   const dailyAgents = useMemo(
     () => buildDailyAgentSummaries(sheetRows, selectedDate, profiles, adjustments),
@@ -673,6 +698,7 @@ export default function App() {
         onChangeBackgroundImage={setBackgroundImage}
         onChangeOverlayOpacity={setOverlayOpacity}
         onResetBackground={handleResetBackground}
+        csvDebug={csvDebug}
       />
     </div>
   );

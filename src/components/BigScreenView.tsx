@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Minimize2 } from 'lucide-react';
 import { AgentDisplayData } from '../types/dashboard';
+import { formatCaliforniaTime } from '../utils/timezone';
 import { AgentCard } from './AgentCard';
 
 interface BigScreenViewProps {
@@ -15,22 +16,12 @@ export function BigScreenView({
   onExit,
 }: BigScreenViewProps) {
   const [clockText, setClockText] = useState(() =>
-    new Date().toLocaleTimeString('en-US', {
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-    })
+    formatCaliforniaTime(new Date())
   );
 
   useEffect(() => {
     const timer = window.setInterval(() => {
-      setClockText(
-        new Date().toLocaleTimeString('en-US', {
-          hour: '2-digit',
-          minute: '2-digit',
-          second: '2-digit',
-        })
-      );
+      setClockText(formatCaliforniaTime(new Date()));
     }, 1000);
 
     const onKeyDown = (e: KeyboardEvent) => {
@@ -112,7 +103,7 @@ export function BigScreenView({
 
           <div className="hidden md:block text-right">
             <span className="block text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">
-              LOCAL TIME
+              CALIFORNIA TIME
             </span>
             <span className="font-mono text-xl font-semibold tabular-nums text-cyan-300">
               {clockText}

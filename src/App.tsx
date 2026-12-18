@@ -23,19 +23,15 @@ import {
   buildDailyAgentSummaries,
   buildMonthlyAgentSummaries,
 } from './utils/sheetAggregation';
+import {
+  formatCaliforniaTime,
+  getCaliforniaTodayIso,
+} from './utils/timezone';
 
 const STORAGE_KEY = 'whales313_live_sheet_v1';
 const AUTO_REFRESH_MS = 60_000;
 const DEFAULT_SHEET_CSV_URL =
   'https://docs.google.com/spreadsheets/d/e/2PACX-1vSy5eR9uwvPuf4Ufg5cg1ayUrzVm4JDyqPssc92yd5V_ywe1NNwlLzNNFjc3Layyuv4fLuViJ2aO8lp/pub?gid=189903391&single=true&output=csv';
-
-function getTodayIso(): string {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, '0');
-  const d = String(now.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
-}
 
 function loadInitialPersistedState(): PersistedLiveState {
   const urlFromQuery =
@@ -85,7 +81,9 @@ export default function App() {
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
 
   const [activeTab, setActiveTab] = useState<TabId>('DASHBOARD');
-  const [selectedDate, setSelectedDate] = useState<string>(() => getTodayIso());
+  const [selectedDate, setSelectedDate] = useState<string>(() =>
+    getCaliforniaTodayIso()
+  );
 
   const [isAdmin, setIsAdmin] = useState(false);
   const [isAdminModalOpen, setIsAdminModalOpen] = useState(false);
@@ -140,13 +138,7 @@ export default function App() {
         const parsedRows = parseSheetRows(csvText);
         setSheetRows(parsedRows);
         setFetchError(null);
-        setLastSyncedAt(
-          new Date().toLocaleTimeString('en-US', {
-            hour: '2-digit',
-            minute: '2-digit',
-            second: '2-digit',
-          })
-        );
+        setLastSyncedAt(formatCaliforniaTime(new Date()));
       } catch (err) {
         const message =
           err instanceof Error ? err.message : 'Unable to fetch Google Sheet CSV';

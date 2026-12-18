@@ -1,4 +1,5 @@
 import { SheetRow } from '../types/dashboard';
+import { convertKarachiToCalifornia } from './timezone';
 
 /**
  * Normalizes a Google Sheets URL so standard /edit or /view URLs
@@ -93,19 +94,53 @@ export function parseCsvMatrix(csvText: string): string[][] {
   return rows.filter((row) => row.some((cell) => cell.trim() !== ''));
 }
 
+function parseTimePart(timePart?: string): {
+  hour24: number;
+  minute: number;
+  second: number;
+} {
+  if (!timePart) {
+    return { hour24: 0, minute: 0, second: 0 };
+  }
+  const timeMatch = timePart
+    .trim()
+    .match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\s*(AM|PM))?$/i);
+  if (!timeMatch) {
+    return { hour24: 0, minute: 0, second: 0 };
+  }
+  let hour = Number(timeMatch[1]);
+  const minute = Math.min(59, Math.max(0, Number(timeMatch[2])));
+  const second = Math.min(59, Math.max(0, Number(timeMatch[3] ?? '0')));
+  const meridiem = timeMatch[4]?.toUpperCase();
+
+  if (meridiem === 'PM' && hour < 12) {
+    hour += 12;
+  } else if (meridiem === 'AM' && hour === 12) {
+    hour = 0;
+  }
+
+  return {
+    hour24: Math.min(23, Math.max(0, hour)),
+    minute,
+    second,
+  };
+}
+
 /**
- * Extracts YYYY-MM-DD and YYYY-MM from Column A Timestamp
+ * Parses Column A Timestamp in Asia/Karachi (UTC+5) and converts it
+ * to America/Los_Angeles (handling PST/PDT daylight saving time automatically).
  * Expected primary format: MM/DD/YYYY HH:MM:SS (e.g., 12/4/2026 23:54:29)
  */
 export function parseSheetTimestamp(raw: string): {
   dateKey: string;
   monthKey: string;
+  timestampPT: string;
 } | null {
   const cleaned = raw.trim();
   if (!cleaned) return null;
 
   // Match MM/DD/YYYY (with optional time part)
-  const slashMatch = cleaned.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+.*)?$/);
+  const slashMatch = cleaned.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(.*))?$/);
   if (slashMatch) {
     const monthNum = Number(slashMatch[1]);
     const dayNum = Number(slashMatch[2]);
@@ -117,26 +152,41 @@ export function parseSheetTimestamp(raw: string): {
       dayNum <= 31 &&
       yearNum >= 1900
     ) {
-      const yyyy = String(yearNum).padStart(4, '0');
-      const mm = String(monthNum).padStart(2, '0');
-      const dd = String(dayNum).padStart(2, '0');
-      return {
-        dateKey: `${yyyy}-${mm}-${dd}`,
-        monthKey: `${yyyy}-${mm}`,
-      };
+      const { hour24, minute, second } = parseTimePart(slashMatch[4]);
+      return convertKarachiToCalifornia(
+        yearNum,
+        monthNum,
+        dayNum,
+        hour24,
+        minute,
+        second
+      );
     }
   }
 
-  // Fallback for ISO YYYY-MM-DD if present
-  const isoMatch = cleaned.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T\s].*)?$/);
+  // Fallback for ISO YYYY-MM-DD (with optional time part)
+  const isoMatch = cleaned.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T\s](.*))?$/);
   if (isoMatch) {
-    const yyyy = isoMatch[1];
-    const mm = isoMatch[2].padStart(2, '0');
-    const dd = isoMatch[3].padStart(2, '0');
-    return {
-      dateKey: `${yyyy}-${mm}-${dd}`,
-      monthKey: `${yyyy}-${mm}`,
-    };
+    const yearNum = Number(isoMatch[1]);
+    const monthNum = Number(isoMatch[2]);
+    const dayNum = Number(isoMatch[3]);
+    if (
+      monthNum >= 1 &&
+      monthNum <= 12 &&
+      dayNum >= 1 &&
+      dayNum <= 31 &&
+      yearNum >= 1900
+    ) {
+      const { hour24, minute, second } = parseTimePart(isoMatch[4]);
+      return convertKarachiToCalifornia(
+        yearNum,
+        monthNum,
+        dayNum,
+        hour24,
+        minute,
+        second
+      );
+    }
   }
 
   return null;
@@ -202,6 +252,7 @@ export function parseSheetRows(csvText: string): SheetRow[] {
 
     parsed.push({
       timestampRaw: colA,
+      timestampPT: ts.timestampPT,
       dateKey: ts.dateKey,
       monthKey: ts.monthKey,
       agentKey,

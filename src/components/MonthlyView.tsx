@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { MonthlyAgentSummary } from '../utils/sheetAggregation';
+import { formatCaliforniaMonthLabel } from '../utils/timezone';
 import { AgentAvatar } from './AgentAvatar';
 
 interface MonthlyViewProps {
@@ -10,13 +11,10 @@ interface MonthlyViewProps {
 export function MonthlyView({ monthlyAgents, selectedDate }: MonthlyViewProps) {
   const yearMonth = selectedDate.slice(0, 7);
 
-  const monthLabel = useMemo(() => {
-    const [y, m] = yearMonth.split('-').map(Number);
-    return new Date(y, m - 1, 1).toLocaleDateString('en-US', {
-      month: 'long',
-      year: 'numeric',
-    });
-  }, [yearMonth]);
+  const monthLabel = useMemo(
+    () => formatCaliforniaMonthLabel(yearMonth),
+    [yearMonth]
+  );
 
   const totals = useMemo(() => {
     const leads = monthlyAgents.reduce((s, r) => s + r.leads, 0);

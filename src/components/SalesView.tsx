@@ -261,7 +261,7 @@ export function SalesView({
             <table className="w-full text-left border-collapse">
               <thead className="sticky top-0 bg-[#131b2e]">
                 <tr className="border-b border-slate-800 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">
-                  <th className="py-3 pl-6 pr-3">Timestamp</th>
+                  <th className="py-3 pl-6 pr-3">Timestamp (PT)</th>
                   <th className="py-3 px-3">Agent</th>
                   <th className="py-3 px-3">Phone 1</th>
                   <th className="py-3 px-3">Phone 2</th>
@@ -274,8 +274,11 @@ export function SalesView({
                     key={`${entry.timestampRaw}-${entry.agentKey}-${index}`}
                     className="hover:bg-slate-800/35 transition-colors"
                   >
-                    <td className="py-3 pl-6 pr-3 font-mono text-xs tabular-nums text-slate-300 whitespace-nowrap">
-                      {entry.timestampRaw}
+                    <td
+                      title={`Sheet (Asia/Karachi): ${entry.timestampRaw}`}
+                      className="py-3 pl-6 pr-3 font-mono text-xs tabular-nums text-slate-300 whitespace-nowrap"
+                    >
+                      {entry.timestampPT}
                     </td>
                     <td className="py-3 px-3 font-display text-xs font-bold uppercase tracking-wide text-white whitespace-nowrap">
                       {entry.agentName}

@@ -487,6 +487,30 @@ export default function App() {
                       </>
                     )}
                   </div>
+                  <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-slate-400 sm:text-xs">
+                    <span
+                      className={
+                        fetchError ? 'text-rose-400 font-semibold' : 'text-cyan-300/90'
+                      }
+                    >
+                      Source: {fetchError ? 'CSV Fetch Error' : lastSyncedAt ? 'Live CSV' : 'Loading CSV...'}
+                    </span>
+                    {lastSyncedAt && (
+                      <>
+                        <span aria-hidden="true" className="text-slate-600">
+                          ·
+                        </span>
+                        <span className="text-slate-400 break-all">
+                          Bilal Awan:{' '}
+                          <span className="text-slate-200">
+                            {JSON.stringify(
+                              csvDebug.bilalRows.map((r) => r.disposition)
+                            )}
+                          </span>
+                        </span>
+                      </>
+                    )}
+                  </div>
                 </div>
 
                 <div className="flex flex-wrap items-start gap-3">

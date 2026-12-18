@@ -196,7 +196,6 @@ export function parseDecimalValue(raw: unknown): number {
   return 1;
 }
 
-const HALF_SALE_RE = /^(?:0?\.5(?:\s*sale)?)$|\bhalf\b/i;
 const NEGATIVE_SALE_RE = /\b(?:no|not)\s+sale\b|\bdecline(?:d)?\b/i;
 
 export interface ParsedSheetResult {
@@ -283,14 +282,18 @@ export function computeRowValues(
 ): { leadValue: number; saleValue: number } {
   const dispClean = String(dispositionRaw ?? '')
     .trim()
-    .replace(/\s+/g, ' ')
-    .toLowerCase();
+    .toLowerCase()
+    .replace(/\s+/g, ' ');
 
   if (!dispClean || NEGATIVE_SALE_RE.test(dispClean)) {
     return { leadValue: 1, saleValue: 0 };
   }
 
-  if (HALF_SALE_RE.test(dispClean)) {
+  if (
+    dispClean.includes('0.5') ||
+    dispClean.includes('.5') ||
+    dispClean.includes('half')
+  ) {
     return { leadValue: 1, saleValue: 0.5 };
   }
 

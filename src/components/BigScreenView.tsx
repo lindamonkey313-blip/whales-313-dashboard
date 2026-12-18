@@ -73,7 +73,7 @@ export function BigScreenView({
           </span>
           <div>
             <h1 className="font-display text-2xl font-extrabold tracking-wider text-white sm:text-3xl">
-              BILAL <span className="text-cyan-400">BPO</span>
+              SPARKS <span className="text-cyan-400">BPO</span>
             </h1>
             <p className="text-xs font-medium uppercase tracking-[0.18em] text-slate-400">
               Live Floor Board · {selectedDate}

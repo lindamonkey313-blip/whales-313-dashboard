@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ArrowDownUp, Plus, Search } from 'lucide-react';
 import { AgentDisplayData, SheetRow } from '../types/dashboard';
+import { formatSalesCount, roundSales } from '../utils/csvParser';
 import { AgentAvatar } from './AgentAvatar';
 
 interface SalesRow {
@@ -66,7 +67,7 @@ export function SalesView({
 
   const totals = useMemo(() => {
     const leads = rows.reduce((acc, r) => acc + r.leads, 0);
-    const sales = rows.reduce((acc, r) => acc + r.sales, 0);
+    const sales = roundSales(rows.reduce((acc, r) => acc + r.sales, 0));
     const rate = leads > 0 ? (sales / leads) * 100 : 0;
     return { leads, sales, rate };
   }, [rows]);
@@ -90,7 +91,9 @@ export function SalesView({
             <span aria-hidden="true">·</span>
             <span>
               Total Sales{' '}
-              <strong className="font-mono tabular-nums text-emerald-400">{totals.sales}</strong>
+              <strong className="font-mono tabular-nums text-emerald-400">
+                {formatSalesCount(totals.sales)}
+              </strong>
             </span>
             <span aria-hidden="true">·</span>
             <span>
@@ -190,7 +193,7 @@ export function SalesView({
                         {row.leads}
                       </td>
                       <td className="py-3.5 px-3 text-right font-mono text-base font-bold tabular-nums text-emerald-400">
-                        {row.sales}
+                        {formatSalesCount(row.sales)}
                       </td>
                       <td className="py-3.5 px-3 text-right font-mono text-sm font-semibold tabular-nums text-cyan-300">
                         {row.closeRate.toFixed(1)}%
@@ -288,7 +291,11 @@ export function SalesView({
                     </td>
                     <td
                       className={`py-3 pl-3 pr-6 text-right font-mono text-xs font-bold uppercase whitespace-nowrap ${
-                        entry.isSale ? 'text-emerald-400' : 'text-slate-400'
+                        entry.saleValue >= 1
+                          ? 'text-emerald-400'
+                          : entry.saleValue > 0
+                          ? 'text-cyan-300'
+                          : 'text-slate-400'
                       }`}
                     >
                       {entry.disposition}

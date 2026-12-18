@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { formatSalesCount, roundSales } from '../utils/csvParser';
 import { MonthlyAgentSummary } from '../utils/sheetAggregation';
 import { formatMonthYearLabel } from '../utils/timezone';
 import { AgentAvatar } from './AgentAvatar';
@@ -18,7 +19,7 @@ export function MonthlyView({ monthlyAgents, selectedDate }: MonthlyViewProps) {
 
   const totals = useMemo(() => {
     const leads = monthlyAgents.reduce((s, r) => s + r.leads, 0);
-    const sales = monthlyAgents.reduce((s, r) => s + r.sales, 0);
+    const sales = roundSales(monthlyAgents.reduce((s, r) => s + r.sales, 0));
     const closeRate = leads > 0 ? (sales / leads) * 100 : 0;
     const topCloser = monthlyAgents[0] ?? null;
     return { leads, sales, closeRate, topCloser };
@@ -41,7 +42,9 @@ export function MonthlyView({ monthlyAgents, selectedDate }: MonthlyViewProps) {
             <span aria-hidden="true">·</span>
             <span>
               Monthly Sales{' '}
-              <strong className="font-mono tabular-nums text-emerald-400">{totals.sales}</strong>
+              <strong className="font-mono tabular-nums text-emerald-400">
+                {formatSalesCount(totals.sales)}
+              </strong>
             </span>
             <span aria-hidden="true">·</span>
             <span>
@@ -119,7 +122,9 @@ export function MonthlyView({ monthlyAgents, selectedDate }: MonthlyViewProps) {
 
                     <div className="col-span-3 sm:col-span-2 text-right font-mono text-xs tabular-nums">
                       <div className="font-bold text-white">{row.leads} L</div>
-                      <div className="font-bold text-emerald-400">{row.sales} S</div>
+                      <div className="font-bold text-emerald-400">
+                        {formatSalesCount(row.sales)} S
+                      </div>
                     </div>
                   </div>
                 );
@@ -156,7 +161,7 @@ export function MonthlyView({ monthlyAgents, selectedDate }: MonthlyViewProps) {
                           {row.leads}
                         </td>
                         <td className="py-3.5 px-3 text-right font-mono text-sm font-bold tabular-nums text-emerald-400">
-                          {row.sales}
+                          {formatSalesCount(row.sales)}
                         </td>
                         <td className="py-3.5 px-3 text-right font-mono text-sm tabular-nums text-slate-300">
                           {avgDailySales.toFixed(1)}

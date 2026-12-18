@@ -15,9 +15,11 @@ import {
   TabId,
 } from './types/dashboard';
 import {
+  formatSalesCount,
   normalizeAgentName,
   normalizeGoogleSheetCsvUrl,
   parseSheetRows,
+  roundSales,
 } from './utils/csvParser';
 import {
   buildDailyAgentSummaries,
@@ -256,7 +258,7 @@ export default function App() {
           ...(prev[selectedDate] ?? {}),
           [agentKey]: {
             leadsDelta: Math.max(0, targetLeads) - csvLeads,
-            salesDelta: Math.max(0, targetSales) - csvSales,
+            salesDelta: roundSales(Math.max(0, targetSales) - csvSales),
           },
         },
       }));
@@ -271,7 +273,9 @@ export default function App() {
       const nextLeads =
         field === 'leads' ? Math.max(0, current.leads + delta) : current.leads;
       const nextSales =
-        field === 'sales' ? Math.max(0, current.sales + delta) : current.sales;
+        field === 'sales'
+          ? roundSales(Math.max(0, current.sales + delta))
+          : current.sales;
       handleSetAgentDailyCounts(agentKey, nextLeads, nextSales);
     },
     [dailyAgents, handleSetAgentDailyCounts]
@@ -311,7 +315,7 @@ export default function App() {
           ...(prev[selectedDate] ?? {}),
           [targetKey]: {
             leadsDelta: payload.leads - csvLeads,
-            salesDelta: payload.sales - csvSales,
+            salesDelta: roundSales(payload.sales - csvSales),
           },
         },
       }));
@@ -340,7 +344,7 @@ export default function App() {
     return dailyAgents.reduce(
       (acc, agent) => {
         acc.leads += agent.leads;
-        acc.sales += agent.sales;
+        acc.sales = roundSales(acc.sales + agent.sales);
         return acc;
       },
       { leads: 0, sales: 0 }
@@ -469,7 +473,7 @@ export default function App() {
                       Sales
                     </span>
                     <strong className="font-mono text-xl font-bold tabular-nums text-emerald-400 md:text-2xl leading-none">
-                      {dashboardTotals.sales}
+                      {formatSalesCount(dashboardTotals.sales)}
                     </strong>
                   </div>
 

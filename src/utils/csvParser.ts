@@ -158,13 +158,56 @@ export function normalizeAgentName(raw: string): {
   };
 }
 
+export function roundSales(value: number): number {
+  const rounded = Number(value.toFixed(2));
+  return rounded === 0 ? 0 : rounded;
+}
+
+export function formatSalesCount(value: number): string {
+  return String(roundSales(value));
+}
+
+/**
+ * Parses Column H (Call Disposition) case-insensitively into a numeric sale value:
+ * - "0.5 sale", "0.5", "half sale" -> 0.5
+ * - "sale" -> 1
+ * - "<number> sale(s)" (e.g., "1 sale", "1.5 sale", "2 sales") -> that number
+ * - anything else (e.g., "Decline", blank) -> 0
+ */
+export function parseSaleValue(rawDisposition: string): number {
+  const normalized = rawDisposition.trim().replace(/\s+/g, ' ').toLowerCase();
+  if (!normalized) return 0;
+
+  if (
+    normalized === '0.5 sale' ||
+    normalized === '0.5' ||
+    normalized === 'half sale'
+  ) {
+    return 0.5;
+  }
+
+  if (normalized === 'sale') {
+    return 1;
+  }
+
+  const numericSaleMatch = normalized.match(/^(\d+(?:\.\d+)?)\s*sales?$/);
+  if (numericSaleMatch) {
+    const num = Number(numericSaleMatch[1]);
+    if (Number.isFinite(num) && num >= 0) {
+      return roundSales(num);
+    }
+  }
+
+  return 0;
+}
+
 /**
  * Parses Google Sheet CSV text into typed SheetRow records:
  * - Column A (0): Timestamp (MM/DD/YYYY HH:MM:SS)
  * - Column B (1): Agent Name (skips row if blank)
  * - Column C (2): Primary Phone Number
  * - Column D (3): Secondary Phone Number
- * - Column H (7): Call Disposition (SALE vs Decline)
+ * - Column H (7): Call Disposition (SALE, 0.5 SALE, half sale, N sale, Decline)
  */
 export function parseSheetRows(csvText: string): SheetRow[] {
   const matrix = parseCsvMatrix(csvText);
@@ -203,7 +246,8 @@ export function parseSheetRows(csvText: string): SheetRow[] {
       continue;
     }
 
-    const isSale = colH.toLowerCase() === 'sale';
+    const saleValue = parseSaleValue(colH);
+    const isSale = saleValue > 0;
 
     parsed.push({
       timestampRaw: colA,
@@ -214,6 +258,7 @@ export function parseSheetRows(csvText: string): SheetRow[] {
       phonePrimary: colC,
       phoneSecondary: colD,
       disposition: colH || 'Decline',
+      saleValue,
       isSale,
     });
   }

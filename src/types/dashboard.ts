@@ -9,7 +9,8 @@ export interface SheetRow {
   phonePrimary: string; // Column C
   phoneSecondary: string; // Column D
   disposition: string; // Column H
-  isSale: boolean; // Column H === 'SALE' (case-insensitive)
+  saleValue: number; // Numeric sale value parsed from Column H (e.g., 0, 0.5, 1, 1.5)
+  isSale: boolean; // True when saleValue > 0
 }
 
 export interface AgentDisplayData {

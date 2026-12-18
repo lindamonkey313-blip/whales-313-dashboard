@@ -1,5 +1,6 @@
 import { Pencil } from 'lucide-react';
 import { AgentDisplayData } from '../types/dashboard';
+import { formatSalesCount } from '../utils/csvParser';
 import { AgentAvatar } from './AgentAvatar';
 
 interface AgentCardProps {
@@ -78,7 +79,7 @@ export function AgentCard({
               isTvMode ? 'text-4xl' : 'text-3xl'
             }`}
           >
-            {agent.sales}
+            {formatSalesCount(agent.sales)}
           </span>
         </div>
       </div>

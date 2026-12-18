@@ -367,41 +367,57 @@ export default function App() {
 
         {activeTab === 'DASHBOARD' && (
           <section className="space-y-6">
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div className="flex flex-wrap items-center gap-2.5 text-sm text-slate-400">
-                <h1 className="font-display text-2xl font-bold tracking-tight text-white mr-2">
-                  Agent Overview
-                </h1>
-                <span className="font-mono tabular-nums">{selectedDate}</span>
-                <span aria-hidden="true">·</span>
-                <span>
-                  Leads{' '}
-                  <strong className="font-mono tabular-nums text-white">
-                    {dashboardTotals.leads}
-                  </strong>
-                </span>
-                <span aria-hidden="true">·</span>
-                <span>
-                  Sales{' '}
-                  <strong className="font-mono tabular-nums text-emerald-400">
-                    {dashboardTotals.sales}
-                  </strong>
-                </span>
-                <span aria-hidden="true">·</span>
-                <span>
-                  Close Rate{' '}
-                  <strong className="font-mono tabular-nums text-cyan-300">
-                    {closeRate}%
-                  </strong>
-                </span>
-                {lastSyncedAt && (
-                  <>
-                    <span aria-hidden="true">·</span>
-                    <span className="font-mono text-xs text-slate-500 tabular-nums">
-                      Synced {lastSyncedAt}
+            <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-cyan-500/20 bg-[#131b2e]/80 px-5 py-4 sm:px-6 sm:py-5">
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
+                <div className="flex flex-col gap-1">
+                  <h1 className="font-display text-3xl font-extrabold tracking-tight text-white md:text-4xl">
+                    Agent Overview
+                  </h1>
+                  <div className="flex flex-wrap items-center gap-2 text-sm text-slate-400 md:text-base">
+                    <span className="font-mono font-medium tabular-nums text-slate-300">
+                      {selectedDate}
                     </span>
-                  </>
-                )}
+                    {lastSyncedAt && (
+                      <>
+                        <span aria-hidden="true" className="text-slate-600">
+                          ·
+                        </span>
+                        <span className="font-mono tabular-nums text-slate-400">
+                          Synced {lastSyncedAt}
+                        </span>
+                      </>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-3">
+                  <div className="inline-flex items-baseline gap-2.5 rounded-full border border-white/25 bg-white/10 px-5 py-2.5 shadow-[0_0_20px_rgba(255,255,255,0.08)]">
+                    <span className="text-xs font-bold uppercase tracking-[0.14em] text-slate-200">
+                      Leads
+                    </span>
+                    <strong className="font-mono text-xl font-bold tabular-nums text-white md:text-2xl leading-none">
+                      {dashboardTotals.leads}
+                    </strong>
+                  </div>
+
+                  <div className="inline-flex items-baseline gap-2.5 rounded-full border border-emerald-400/40 bg-emerald-500/15 px-5 py-2.5 shadow-[0_0_20px_rgba(52,211,153,0.18)]">
+                    <span className="text-xs font-bold uppercase tracking-[0.14em] text-emerald-200">
+                      Sales
+                    </span>
+                    <strong className="font-mono text-xl font-bold tabular-nums text-emerald-400 md:text-2xl leading-none">
+                      {dashboardTotals.sales}
+                    </strong>
+                  </div>
+
+                  <div className="inline-flex items-baseline gap-2.5 rounded-full border border-cyan-400/40 bg-cyan-500/15 px-5 py-2.5 shadow-[0_0_20px_rgba(34,211,238,0.18)]">
+                    <span className="text-xs font-bold uppercase tracking-[0.14em] text-cyan-200">
+                      Close Rate
+                    </span>
+                    <strong className="font-mono text-xl font-bold tabular-nums text-cyan-300 md:text-2xl leading-none">
+                      {closeRate}%
+                    </strong>
+                  </div>
+                </div>
               </div>
 
               {latestDateInSheet &&

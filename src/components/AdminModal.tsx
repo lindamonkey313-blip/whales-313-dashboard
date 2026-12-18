@@ -258,7 +258,7 @@ export function AdminModal({
       setFormError('Agent name is required.');
       return;
     }
-    const parsedLeads = roundSales(Math.max(0, Number(leadsInput) || 0));
+    const parsedLeads = Math.max(0, Math.round(Number(leadsInput) || 0));
     const parsedSales = roundSales(Math.max(0, Number(salesInput) || 0));
 
     onSaveAgent({
@@ -681,7 +681,7 @@ export function AdminModal({
                       id="agent-leads-input"
                       type="number"
                       min={0}
-                      step="0.5"
+                      step="1"
                       value={leadsInput}
                       onChange={(e) => setLeadsInput(e.target.value)}
                       className="mt-1.5 w-full rounded-lg border border-slate-700 bg-[#131b2e] px-3 py-2 font-mono text-sm font-bold tabular-nums text-white focus:border-cyan-400 focus:outline-none"
@@ -770,7 +770,7 @@ export function AdminModal({
                                 onClick={() =>
                                   onSetAgentDailyCounts(
                                     agent.agentKey,
-                                    roundSales(Math.max(0, agent.leads - 0.5)),
+                                    Math.max(0, agent.leads - 1),
                                     agent.sales
                                   )
                                 }
@@ -787,7 +787,7 @@ export function AdminModal({
                                 onClick={() =>
                                   onSetAgentDailyCounts(
                                     agent.agentKey,
-                                    roundSales(agent.leads + 0.5),
+                                    agent.leads + 1,
                                     agent.sales
                                   )
                                 }

@@ -27,7 +27,7 @@ export function TopNav({
   return (
     <header className="sticky top-0 z-30 border-b border-cyan-500/15 bg-[#0b0f19]/90 backdrop-blur-md">
       <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-4 px-4 py-3.5 sm:px-6 lg:flex-nowrap lg:gap-8 lg:px-8">
-        {/* Left: Logo Area for WHALES 313 */}
+        {/* Left: Logo Area for BILAL BPO */}
         <button
           type="button"
           onClick={() => onSelectTab('DASHBOARD')}
@@ -54,7 +54,7 @@ export function TopNav({
             </svg>
           </span>
           <span className="font-display text-xl font-extrabold tracking-wider text-white">
-            WHALES <span className="text-cyan-400">313</span>
+            BILAL <span className="text-cyan-400">BPO</span>
           </span>
         </button>
 

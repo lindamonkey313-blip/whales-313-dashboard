@@ -217,7 +217,7 @@ export function AdminModal({
             )}
             <div>
               <h2 className="font-display text-lg font-bold tracking-wide text-white">
-                {isAdmin ? 'WHALES 313 — Admin Panel' : 'Admin Login'}
+                {isAdmin ? 'BILAL BPO — Admin Panel' : 'Admin Login'}
               </h2>
               <p className="text-xs text-slate-400">
                 {isAdmin

@@ -341,14 +341,18 @@ export default function App() {
   }, []);
 
   const dashboardTotals = useMemo(() => {
-    return dailyAgents.reduce(
-      (acc, agent) => {
-        acc.leads += agent.leads;
-        acc.sales = roundSales(acc.sales + agent.sales);
-        return acc;
-      },
-      { leads: 0, sales: 0 }
+    const totalLeads = dailyAgents.reduce(
+      (sum, agent) => sum + Number(agent.leads || 0),
+      0
     );
+    const rawTotalSales = dailyAgents.reduce(
+      (sum, agent) => sum + Number(agent.sales || 0),
+      0
+    );
+    return {
+      leads: totalLeads,
+      sales: Number(rawTotalSales.toFixed(2)),
+    };
   }, [dailyAgents]);
 
   const TEAM_DAILY_LEAD_TARGET = 200;

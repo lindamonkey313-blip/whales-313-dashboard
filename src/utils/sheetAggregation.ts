@@ -30,7 +30,7 @@ export function buildDailyAgentSummaries(
       const entry = map.get(row.agentKey)!;
       entry.csvLeads += 1;
       if (row.saleValue > 0) {
-        entry.csvSales = roundSales(entry.csvSales + row.saleValue);
+        entry.csvSales += row.saleValue;
       }
     }
   }
@@ -104,7 +104,7 @@ export function buildMonthlyAgentSummaries(
       const entry = map.get(row.agentKey)!;
       entry.csvLeads += 1;
       if (row.saleValue > 0) {
-        entry.csvSales = roundSales(entry.csvSales + row.saleValue);
+        entry.csvSales += row.saleValue;
       }
       entry.days.add(row.dateKey);
     }

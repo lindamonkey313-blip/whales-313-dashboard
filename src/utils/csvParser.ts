@@ -181,6 +181,8 @@ export function parseSaleValue(rawDisposition: string): number {
   if (
     normalized === '0.5 sale' ||
     normalized === '0.5' ||
+    normalized === '.5 sale' ||
+    normalized === '.5' ||
     normalized === 'half sale'
   ) {
     return 0.5;
@@ -190,7 +192,7 @@ export function parseSaleValue(rawDisposition: string): number {
     return 1;
   }
 
-  const numericSaleMatch = normalized.match(/^(\d+(?:\.\d+)?)\s*sales?$/);
+  const numericSaleMatch = normalized.match(/^(\d+(?:\.\d+)?|\.\d+)\s*sales?$/);
   if (numericSaleMatch) {
     const num = Number(numericSaleMatch[1]);
     if (Number.isFinite(num) && num >= 0) {

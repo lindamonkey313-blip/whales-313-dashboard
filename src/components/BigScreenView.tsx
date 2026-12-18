@@ -38,14 +38,12 @@ export function BigScreenView({
     };
   }, [onExit]);
 
-  const totals = agents.reduce(
-    (acc, agent) => {
-      acc.leads += agent.leads;
-      acc.sales = roundSales(acc.sales + agent.sales);
-      return acc;
-    },
-    { leads: 0, sales: 0 }
-  );
+  const totalLeads = agents.reduce((sum, agent) => sum + Number(agent.leads || 0), 0);
+  const rawTotalSales = agents.reduce((sum, agent) => sum + Number(agent.sales || 0), 0);
+  const totals = {
+    leads: totalLeads,
+    sales: roundSales(rawTotalSales),
+  };
 
   return (
     <div className="min-h-screen px-6 py-6 sm:px-10 sm:py-8">

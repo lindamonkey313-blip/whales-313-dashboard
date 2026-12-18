@@ -317,10 +317,16 @@ export default function App() {
     );
   }, [dailyAgents]);
 
+  const TEAM_DAILY_LEAD_TARGET = 200;
   const closeRate =
     dashboardTotals.leads > 0
       ? ((dashboardTotals.sales / dashboardTotals.leads) * 100).toFixed(1)
       : '0.0';
+  const teamTargetRawPct = Math.round(
+    (dashboardTotals.leads / TEAM_DAILY_LEAD_TARGET) * 100
+  );
+  const teamTargetBarPct = Math.min(100, teamTargetRawPct);
+  const teamTargetReached = dashboardTotals.leads >= TEAM_DAILY_LEAD_TARGET;
 
   if (activeTab === 'BIG SCREEN') {
     return (
@@ -390,7 +396,7 @@ export default function App() {
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-3">
+                <div className="flex flex-wrap items-start gap-3">
                   <div className="inline-flex items-baseline gap-2.5 rounded-full border border-white/25 bg-white/10 px-5 py-2.5 shadow-[0_0_20px_rgba(255,255,255,0.08)]">
                     <span className="text-xs font-bold uppercase tracking-[0.14em] text-slate-200">
                       Leads
@@ -416,6 +422,60 @@ export default function App() {
                     <strong className="font-mono text-xl font-bold tabular-nums text-cyan-300 md:text-2xl leading-none">
                       {closeRate}%
                     </strong>
+                  </div>
+
+                  <div className="flex flex-col gap-1.5">
+                    <div
+                      className={`inline-flex items-baseline gap-2.5 rounded-full border px-5 py-2.5 ${
+                        teamTargetReached
+                          ? 'border-emerald-400/50 bg-emerald-500/15 shadow-[0_0_20px_rgba(52,211,153,0.22)]'
+                          : 'border-blue-400/45 bg-blue-500/15 shadow-[0_0_20px_rgba(59,130,246,0.18)]'
+                      }`}
+                    >
+                      <span
+                        className={`text-xs font-bold uppercase tracking-[0.14em] whitespace-nowrap ${
+                          teamTargetReached ? 'text-emerald-200' : 'text-blue-200'
+                        }`}
+                      >
+                        Daily Target:
+                      </span>
+                      <strong
+                        className={`font-mono text-xl font-bold tabular-nums md:text-2xl leading-none whitespace-nowrap ${
+                          teamTargetReached ? 'text-emerald-400' : 'text-white'
+                        }`}
+                      >
+                        {dashboardTotals.leads} / {TEAM_DAILY_LEAD_TARGET}
+                      </strong>
+                    </div>
+                    <div className="flex items-center gap-2 px-2">
+                      <div
+                        role="progressbar"
+                        aria-valuenow={Math.min(
+                          dashboardTotals.leads,
+                          TEAM_DAILY_LEAD_TARGET
+                        )}
+                        aria-valuemin={0}
+                        aria-valuemax={TEAM_DAILY_LEAD_TARGET}
+                        aria-label="Team daily leads target progress"
+                        className="h-1.5 flex-1 min-w-[110px] overflow-hidden rounded-full bg-slate-800"
+                      >
+                        <div
+                          className={`h-full rounded-full transition-all duration-300 ${
+                            teamTargetReached
+                              ? 'bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.65)]'
+                              : 'bg-gradient-to-r from-blue-500 to-cyan-400'
+                          }`}
+                          style={{ width: `${teamTargetBarPct}%` }}
+                        />
+                      </div>
+                      <span
+                        className={`font-mono text-xs font-bold tabular-nums whitespace-nowrap ${
+                          teamTargetReached ? 'text-emerald-400' : 'text-cyan-300'
+                        }`}
+                      >
+                        {teamTargetRawPct}%
+                      </span>
+                    </div>
                   </div>
                 </div>
               </div>

@@ -9,12 +9,20 @@ interface AgentCardProps {
   onEdit?: (agent: AgentDisplayData) => void;
 }
 
+const AGENT_DAILY_LEAD_TARGET = 15;
+
 export function AgentCard({
   agent,
   isTvMode = false,
   isAdmin = false,
   onEdit,
 }: AgentCardProps) {
+  const targetPct = Math.min(
+    100,
+    Math.round((agent.leads / AGENT_DAILY_LEAD_TARGET) * 100)
+  );
+  const targetReached = agent.leads >= AGENT_DAILY_LEAD_TARGET;
+
   return (
     <article
       className={`group relative flex flex-col justify-between rounded-2xl bg-[#131b2e] border border-cyan-500/20 transition-all duration-200 ease-out hover:border-cyan-400/55 hover:shadow-[0_0_30px_rgba(14,165,233,0.16)] ${
@@ -72,6 +80,37 @@ export function AgentCard({
           >
             {agent.sales}
           </span>
+        </div>
+      </div>
+
+      {/* Daily Lead Target Progress */}
+      <div className="mt-5 pt-4 border-t border-slate-800/80">
+        <div className="mb-1.5 flex items-center justify-between gap-2 text-xs font-semibold">
+          <span className="text-slate-400">Daily Target</span>
+          <span
+            className={`font-mono tabular-nums ${
+              targetReached ? 'text-emerald-400' : 'text-slate-200'
+            }`}
+          >
+            {agent.leads} / {AGENT_DAILY_LEAD_TARGET} Leads
+          </span>
+        </div>
+        <div
+          role="progressbar"
+          aria-valuenow={Math.min(agent.leads, AGENT_DAILY_LEAD_TARGET)}
+          aria-valuemin={0}
+          aria-valuemax={AGENT_DAILY_LEAD_TARGET}
+          aria-label={`${agent.name} daily leads target`}
+          className="h-2 w-full overflow-hidden rounded-full bg-slate-800"
+        >
+          <div
+            className={`h-full rounded-full transition-all duration-300 ${
+              targetReached
+                ? 'bg-emerald-400 shadow-[0_0_12px_rgba(52,211,153,0.65)]'
+                : 'bg-gradient-to-r from-blue-500 to-cyan-400'
+            }`}
+            style={{ width: `${targetPct}%` }}
+          />
         </div>
       </div>
     </article>

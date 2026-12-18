@@ -196,7 +196,7 @@ export function parseDecimalValue(raw: unknown): number {
   return 1;
 }
 
-const NEGATIVE_SALE_RE = /\b(?:no|not)\s+sale\b|\bdecline(?:d)?\b/i;
+
 
 export interface ParsedSheetResult {
   rows: SheetRow[];
@@ -270,34 +270,25 @@ function findColumnIndexByHeaders(headers: string[]): {
 
 /**
  * Exact per-row scoring rule:
- * - leadValue = 1 ALWAYS (every valid row is 1 full Lead, never 0.5).
- * - saleValue from Column H (Call Disposition), trimmed, whitespace-collapsed, lowercased:
- *   - If disposition matches "0.5 sale", "0.5", ".5 sale", ".5", or contains "half"
- *     (and not "no sale" / "decline") -> 0.5
- *   - Else if disposition includes "sale" (and not "no sale" / "decline") -> 1
- *   - Else -> 0
+ * - Leads: ALWAYS 1 per valid submission row (never halved).
+ * - Sales: Clean Column H with trim().toLowerCase().replace(/\s+/g, ' '):
+ *   - 'half sale' or '0.5 sale' -> 0.5
+ *   - 'sale' -> 1
+ *   - otherwise (e.g., 'decline' or blank) -> 0
  */
 export function computeRowValues(
   dispositionRaw: string
 ): { leadValue: number; saleValue: number } {
-  const dispClean = String(dispositionRaw ?? '')
+  const status = String(dispositionRaw ?? '')
     .trim()
     .toLowerCase()
     .replace(/\s+/g, ' ');
 
-  if (!dispClean || NEGATIVE_SALE_RE.test(dispClean)) {
-    return { leadValue: 1, saleValue: 0 };
-  }
-
-  if (
-    dispClean.includes('0.5') ||
-    dispClean.includes('.5') ||
-    dispClean.includes('half')
-  ) {
+  if (status === 'half sale' || status === '0.5 sale') {
     return { leadValue: 1, saleValue: 0.5 };
   }
 
-  if (dispClean.includes('sale')) {
+  if (status === 'sale') {
     return { leadValue: 1, saleValue: 1 };
   }
 

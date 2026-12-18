@@ -2,9 +2,8 @@ export type TabId = 'SALES' | 'DASHBOARD' | 'MONTHLY' | 'BIG SCREEN';
 
 export interface SheetRow {
   timestampRaw: string;
-  timestampPT: string;
-  dateKey: string; // YYYY-MM-DD in America/Los_Angeles
-  monthKey: string; // YYYY-MM in America/Los_Angeles
+  dateKey: string; // Exact YYYY-MM-DD parsed directly from Column A
+  monthKey: string; // Exact YYYY-MM parsed directly from Column A
   agentKey: string; // trimmed, collapsed whitespace, lowercase
   agentName: string; // trimmed, collapsed whitespace, display casing
   phonePrimary: string; // Column C

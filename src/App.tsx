@@ -24,8 +24,8 @@ import {
   buildMonthlyAgentSummaries,
 } from './utils/sheetAggregation';
 import {
-  formatCaliforniaTime,
-  getCaliforniaTodayIso,
+  formatEasternTime,
+  getEasternTodayIso,
 } from './utils/timezone';
 
 const STORAGE_KEY = 'whales313_live_sheet_v1';
@@ -82,7 +82,7 @@ export default function App() {
 
   const [activeTab, setActiveTab] = useState<TabId>('DASHBOARD');
   const [selectedDate, setSelectedDate] = useState<string>(() =>
-    getCaliforniaTodayIso()
+    getEasternTodayIso()
   );
 
   const [isAdmin, setIsAdmin] = useState(false);
@@ -138,7 +138,7 @@ export default function App() {
         const parsedRows = parseSheetRows(csvText);
         setSheetRows(parsedRows);
         setFetchError(null);
-        setLastSyncedAt(formatCaliforniaTime(new Date()));
+        setLastSyncedAt(formatEasternTime(new Date()));
       } catch (err) {
         const message =
           err instanceof Error ? err.message : 'Unable to fetch Google Sheet CSV';
